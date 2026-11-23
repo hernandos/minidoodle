@@ -11,17 +11,29 @@ import java.time.Instant;
  * Slots belonging to the same user must never overlap.
  */
 @Getter
-@EqualsAndHashCode
+@EqualsAndHashCode(onlyExplicitlyIncluded = true)
 @Builder
+@AllArgsConstructor
 @NoArgsConstructor(access = AccessLevel.PACKAGE)
-@AllArgsConstructor(access = AccessLevel.PACKAGE)
 public class TimeSlot {
+    @EqualsAndHashCode.Include
     private Long id;
+
+    @NonNull
+    @EqualsAndHashCode.Include
     private User user;
+
+    public static TimeSlotBuilder builder(@NonNull User user) {
+        return new TimeSlotBuilder().user(user);
+    }
+
+    @EqualsAndHashCode.Include
     private Instant startTime;
+
+    @EqualsAndHashCode.Include
     private Instant endTime;
+
     private SlotStatus status;
-    @EqualsAndHashCode.Exclude
     private Long version;
 
     public boolean isFree() {

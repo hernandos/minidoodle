@@ -45,58 +45,57 @@ class AvailabilityControllerTest {
     @Test
     @DisplayName("GET /api/v1/availability/users/{userId} should return user availability when found")
     void getUserCalendar_shouldReturnCalendar_whenFound() throws Exception {
-        User user = User.builder().id(1L).username("alice").build();
+        User user = User.builder("alice").id(1L).build();
         Calendar domainCalendar = Calendar.of(user);
         UserAvailabilityResponse responseDto = new UserAvailabilityResponse(new UserResponse(1L, "alice", null, null),
                                                                             List.of());
 
-        when(getUserCalendarQuery.getUserCalendar(1L)).thenReturn(Optional.of(domainCalendar));
+        when(getUserCalendarQuery.getUserCalendarByUsername("alice")).thenReturn(Optional.of(domainCalendar));
         when(apiDtoMapper.toUserAvailabilityResponse(domainCalendar)).thenReturn(responseDto);
 
-        mockMvc.perform(get("/api/v1/availability/users/1"))
+        mockMvc.perform(get("/api/v1/availability/users/alice"))
                .andExpect(status().isOk())
                .andExpect(jsonPath("$.user.id").value(1))
                .andExpect(jsonPath("$.user.username").value("alice"));
 
-        verify(getUserCalendarQuery).getUserCalendar(1L);
+        verify(getUserCalendarQuery).getUserCalendarByUsername("alice");
     }
 
     @Test
-    @DisplayName("GET /api/v1/availability/users/{userId} should return 404 when availability not found")
+    @DisplayName("GET /api/v1/availability/users/{username} should return 404 when availability not found")
     void getUserCalendar_shouldReturn404_whenNotFound() throws Exception {
-        when(getUserCalendarQuery.getUserCalendar(99L)).thenReturn(Optional.empty());
+        when(getUserCalendarQuery.getUserCalendarByUsername("ghost")).thenReturn(Optional.empty());
 
-        mockMvc.perform(get("/api/v1/availability/users/99"))
+        mockMvc.perform(get("/api/v1/availability/users/ghost"))
                .andExpect(status().isNotFound());
     }
 
     @Test
-    @DisplayName("GET /api/v1/availability/users/{userId} with timestamps should filter by range")
+    @DisplayName("GET /api/v1/availability/users/{username} with timestamps should filter by range")
     void getUserCalendar_withTimestamps_shouldFilterByRange() throws Exception {
-        User user = User.builder().id(1L).username("alice").build();
+        User user = User.builder("alice").id(1L).build();
         Calendar domainCalendar = Calendar.of(user);
         UserAvailabilityResponse responseDto = new UserAvailabilityResponse(new UserResponse(1L, "alice", null, null),
                                                                             List.of());
 
-        when(getUserCalendarQuery.getUserCalendar(1L, start, end)).thenReturn(Optional.of(domainCalendar));
+        when(getUserCalendarQuery.getUserCalendarByUsername("alice", start, end)).thenReturn(Optional.of(domainCalendar));
         when(apiDtoMapper.toUserAvailabilityResponse(domainCalendar)).thenReturn(responseDto);
 
-        mockMvc.perform(get("/api/v1/availability/users/1")
+        mockMvc.perform(get("/api/v1/availability/users/alice")
                                 .param("startTime", start.toString())
                                 .param("endTime", end.toString()))
                .andExpect(status().isOk())
                .andExpect(jsonPath("$.user.id").value(1));
 
-        verify(getUserCalendarQuery).getUserCalendar(1L, start, end);
+        verify(getUserCalendarQuery).getUserCalendarByUsername("alice", start, end);
     }
 
     @Test
     @DisplayName("GET /api/v1/availability/aggregate should return aggregated slots across all users")
     void getAggregatedAvailability_shouldReturnSlots_whenValid() throws Exception {
-        User user = User.builder().id(1L).username("alice").build();
-        TimeSlot slot = TimeSlot.builder()
+        User user = User.builder("alice").id(1L).build();
+        TimeSlot slot = TimeSlot.builder(user)
                                 .id(10L)
-                                .user(user)
                                 .startTime(start)
                                 .endTime(end)
                                 .status(SlotStatus.FREE)

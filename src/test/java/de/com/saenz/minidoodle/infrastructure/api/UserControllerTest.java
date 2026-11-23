@@ -39,9 +39,8 @@ class UserControllerTest {
     @DisplayName("POST /api/v1/users should create user and return 201 Created")
     void createUser_shouldReturnCreated_whenValid() throws Exception {
         CreateUserRequest request = new CreateUserRequest("charlie", "Charlie Brown", "charlie@example.com");
-        User domainUser = User.builder()
+        User domainUser = User.builder("charlie")
                               .id(3L)
-                              .username("charlie")
                               .name("Charlie Brown")
                               .email("charlie@example.com")
                               .build();

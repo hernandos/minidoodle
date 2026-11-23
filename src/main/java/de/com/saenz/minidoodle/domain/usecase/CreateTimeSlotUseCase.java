@@ -9,5 +9,5 @@ import java.time.Instant;
  */
 public interface CreateTimeSlotUseCase {
 
-    TimeSlot createTimeSlot(Long userId, Instant startTime, Instant endTime);
+    TimeSlot createTimeSlot(String username, Instant startTime, Instant endTime);
 }

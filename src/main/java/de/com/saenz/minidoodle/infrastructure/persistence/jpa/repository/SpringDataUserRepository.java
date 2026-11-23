@@ -22,4 +22,9 @@ public interface SpringDataUserRepository extends JpaRepository<UserEntity, Long
 
     @Query("select u.id from UserEntity u where u.id in :ids")
     List<Long> findIdsByIdIn(@Param("ids") Collection<Long> ids);
+
+    @Query("select u.username from UserEntity u where u.username in :usernames")
+    List<String> findUsernamesByUsernameIn(@Param("usernames") Collection<String> usernames);
+
+    List<UserEntity> findByUsernameIn(Collection<String> usernames);
 }

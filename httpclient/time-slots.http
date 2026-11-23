@@ -8,7 +8,7 @@ Content-Type: application/json
 Accept: application/json
 
 {
-  "userId": 1,
+  "username": "alice",
   "startTime": "2026-11-15T09:00:00Z",
   "endTime": "2026-11-15T10:00:00Z"
 }
@@ -29,7 +29,7 @@ Content-Type: application/json
 Accept: application/json
 
 {
-  "userId": 2,
+  "username": "bob",
   "startTime": "2026-11-15T09:00:00Z",
   "endTime": "2026-11-15T10:00:00Z"
 }
@@ -47,7 +47,7 @@ Content-Type: application/json
 Accept: application/json
 
 {
-  "userId": 1,
+  "username": "alice",
   "startTime": "2026-11-15T10:00:00Z",
   "endTime": "2026-11-15T09:00:00Z"
 }
@@ -67,7 +67,7 @@ Content-Type: application/json
 Accept: application/json
 
 {
-  "userId": null,
+  "username": null,
   "startTime": null,
   "endTime": null
 }

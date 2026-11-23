@@ -51,4 +51,28 @@ public class CalendarRepositoryAdapter implements CalendarRepository {
             return Calendar.of(user, slots);
         });
     }
+
+    @Override
+    public Optional<Calendar> findByUsername(String username) {
+        return springDataUserRepository.findByUsername(username).map(userEntity -> {
+            User user = userEntityMapper.toDomain(userEntity);
+            List<TimeSlot> slots = timeSlotEntityMapper.toDomainList(
+                    springDataTimeSlotRepository.findByUserId(userEntity.getId())
+            );
+            return Calendar.of(user, slots);
+        });
+    }
+
+    @Override
+    public Optional<Calendar> findByUsernameAndTimeRange(String username, Instant startTime, Instant endTime) {
+        return springDataUserRepository.findByUsername(username).map(userEntity -> {
+            User user = userEntityMapper.toDomain(userEntity);
+            List<TimeSlot> slots = timeSlotEntityMapper.toDomainList(
+                    springDataTimeSlotRepository.findByUserIdAndStartTimeLessThanAndEndTimeGreaterThan(userEntity.getId(),
+                                                                                                       endTime,
+                                                                                                       startTime)
+            );
+            return Calendar.of(user, slots);
+        });
+    }
 }

@@ -31,8 +31,7 @@ class TimeSlotRepositoryAdapterTest {
 
     private User createUniqueUser(String prefix) {
         String uid = UUID.randomUUID().toString().substring(0, 8);
-        return userRepository.save(User.builder()
-                                       .username(prefix + "_" + uid)
+        return userRepository.save(User.builder(prefix + "_" + uid)
                                        .name("Test User " + uid)
                                        .email(prefix + "_" + uid + "@example.com")
                                        .build());
@@ -44,8 +43,7 @@ class TimeSlotRepositoryAdapterTest {
         User user = createUniqueUser("adapter_user");
 
         Instant now = Instant.parse("2026-11-09T10:00:00Z");
-        TimeSlot slot = TimeSlot.builder()
-                                .user(user)
+        TimeSlot slot = TimeSlot.builder(user)
                                 .startTime(now)
                                 .endTime(now.plus(Duration.ofHours(1)))
                                 .status(SlotStatus.FREE)
@@ -68,8 +66,7 @@ class TimeSlotRepositoryAdapterTest {
         User user = createUniqueUser("locking_user");
 
         Instant now = Instant.parse("2026-11-09T14:00:00Z");
-        TimeSlot initialSlot = timeSlotRepository.save(TimeSlot.builder()
-                                                               .user(user)
+        TimeSlot initialSlot = timeSlotRepository.save(TimeSlot.builder(user)
                                                                .startTime(now)
                                                                .endTime(now.plus(Duration.ofHours(1)))
                                                                .status(SlotStatus.FREE)
@@ -81,9 +78,8 @@ class TimeSlotRepositoryAdapterTest {
         timeSlotRepository.save(slotTx1);
 
         // Second update attempt using original stale version (e.g. concurrent attempt by user B)
-        TimeSlot staleSlot = TimeSlot.builder()
+        TimeSlot staleSlot = TimeSlot.builder(user)
                                      .id(initialSlot.getId())
-                                     .user(user)
                                      .startTime(now)
                                      .endTime(now.plus(Duration.ofHours(1)))
                                      .status(SlotStatus.BUSY)
@@ -102,15 +98,13 @@ class TimeSlotRepositoryAdapterTest {
         Instant start = Instant.parse("2026-11-09T09:00:00Z");
         Instant end = start.plus(Duration.ofHours(1));
 
-        timeSlotRepository.save(TimeSlot.builder()
-                                        .user(user)
+        timeSlotRepository.save(TimeSlot.builder(user)
                                         .startTime(start)
                                         .endTime(end)
                                         .status(SlotStatus.FREE)
                                         .build());
 
-        TimeSlot overlapping = TimeSlot.builder()
-                                       .user(user)
+        TimeSlot overlapping = TimeSlot.builder(user)
                                        .startTime(start.plus(Duration.ofMinutes(30)))
                                        .endTime(end.plus(Duration.ofMinutes(30)))
                                        .status(SlotStatus.FREE)

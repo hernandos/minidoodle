@@ -23,13 +23,13 @@ public record ScheduleMeetingRequest(
                 example = "Reviewing Q4 deliverables and retrospective actions")
         String description,
 
-        @NotNull(message = "Organizer ID must not be null")
-        @Schema(description = "ID of the user organizing the meeting", example = "1")
-        Long organizerId,
+        @NotBlank(message = "Organizer username must not be blank")
+        @Schema(description = "Username of the user organizing the meeting", example = "alice")
+        String organizerUsername,
 
-        @Schema(description = "List of invited participant user IDs. Each must have a matching FREE slot",
-                example = "[2, 3]")
-        List<Long> participantIds,
+        @Schema(description = "List of invited participant usernames. Each must have a matching FREE slot",
+                example = "[\"bob\", \"charlie\"]")
+        List<String> participantUsernames,
 
         @NotNull(message = "Start time must not be null")
         @Schema(description = "Meeting start timestamp in ISO-8601 UTC format", example = "2026-11-15T14:00:00Z")

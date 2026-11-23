@@ -33,8 +33,7 @@ class MeetingRepositoryAdapterTest {
 
     private User createUniqueUser(String prefix) {
         String uid = UUID.randomUUID().toString().substring(0, 8);
-        return userRepository.save(User.builder()
-                                       .username(prefix + "_" + uid)
+        return userRepository.save(User.builder(prefix + "_" + uid)
                                        .name("Meeting User " + uid)
                                        .email(prefix + "_" + uid + "@example.com")
                                        .build());
@@ -49,15 +48,13 @@ class MeetingRepositoryAdapterTest {
         Instant start = Instant.parse("2026-11-09T16:00:00Z");
         Instant end = start.plus(Duration.ofMinutes(45));
 
-        TimeSlot orgSlot = timeSlotRepository.save(TimeSlot.builder()
-                                                           .user(organizer)
+        TimeSlot orgSlot = timeSlotRepository.save(TimeSlot.builder(organizer)
                                                            .startTime(start)
                                                            .endTime(end)
                                                            .status(SlotStatus.BUSY)
                                                            .build());
 
-        TimeSlot partSlot = timeSlotRepository.save(TimeSlot.builder()
-                                                            .user(participant)
+        TimeSlot partSlot = timeSlotRepository.save(TimeSlot.builder(participant)
                                                             .startTime(start)
                                                             .endTime(end)
                                                             .status(SlotStatus.BUSY)
@@ -88,8 +85,7 @@ class MeetingRepositoryAdapterTest {
         Instant start = Instant.parse("2026-11-09T17:00:00Z");
         Instant end = start.plus(Duration.ofHours(1));
 
-        TimeSlot attendeeSlot = timeSlotRepository.save(TimeSlot.builder()
-                                                                .user(attendee)
+        TimeSlot attendeeSlot = timeSlotRepository.save(TimeSlot.builder(attendee)
                                                                 .startTime(start)
                                                                 .endTime(end)
                                                                 .status(SlotStatus.BUSY)
@@ -113,14 +109,12 @@ class MeetingRepositoryAdapterTest {
         Instant start = Instant.parse("2026-11-09T18:00:00Z");
         Instant end = start.plus(Duration.ofHours(1));
 
-        TimeSlot orgSlot = timeSlotRepository.save(TimeSlot.builder()
-                                                           .user(organizer)
+        TimeSlot orgSlot = timeSlotRepository.save(TimeSlot.builder(organizer)
                                                            .startTime(start)
                                                            .endTime(end)
                                                            .status(SlotStatus.BUSY)
                                                            .build());
-        TimeSlot partSlot = timeSlotRepository.save(TimeSlot.builder()
-                                                            .user(participant)
+        TimeSlot partSlot = timeSlotRepository.save(TimeSlot.builder(participant)
                                                             .startTime(start)
                                                             .endTime(end)
                                                             .status(SlotStatus.BUSY)

@@ -33,6 +33,8 @@ class AvailabilityQueryServiceTest {
     private TimeSlotRepository timeSlotRepository;
     @Mock
     private CalendarRepository calendarRepository;
+    @Mock
+    private de.com.saenz.minidoodle.domain.repository.UserRepository userRepository;
     private SimpleMeterRegistry meterRegistry;
     private AvailabilityQueryService availabilityQueryService;
 
@@ -42,6 +44,7 @@ class AvailabilityQueryServiceTest {
         availabilityQueryService = new AvailabilityQueryService(
                 timeSlotRepository,
                 calendarRepository,
+                userRepository,
                 Optional.of(meterRegistry)
         );
     }
@@ -49,19 +52,17 @@ class AvailabilityQueryServiceTest {
     @Test
     @DisplayName("getAggregatedAvailability should return slots across all users in timeframe and record timer")
     void getAggregatedAvailability_shouldReturnSlots_whenTimeframeValid() {
-        User u1 = User.builder().id(1L).username("u1").build();
-        User u2 = User.builder().id(2L).username("u2").build();
+        User u1 = User.builder("u1").id(1L).build();
+        User u2 = User.builder("u2").id(2L).build();
 
-        TimeSlot s1 = TimeSlot.builder()
+        TimeSlot s1 = TimeSlot.builder(u1)
                               .id(11L)
-                              .user(u1)
                               .startTime(start)
                               .endTime(start.plus(Duration.ofHours(1)))
                               .status(SlotStatus.FREE)
                               .build();
-        TimeSlot s2 = TimeSlot.builder()
+        TimeSlot s2 = TimeSlot.builder(u2)
                               .id(12L)
-                              .user(u2)
                               .startTime(start)
                               .endTime(start.plus(Duration.ofHours(1)))
                               .status(SlotStatus.BUSY)
@@ -79,10 +80,9 @@ class AvailabilityQueryServiceTest {
     @Test
     @DisplayName("getAggregatedFreeAvailability should return only free slots across all users")
     void getAggregatedFreeAvailability_shouldReturnOnlyFreeSlots() {
-        User u1 = User.builder().id(1L).username("u1").build();
-        TimeSlot s1 = TimeSlot.builder()
+        User u1 = User.builder("u1").id(1L).build();
+        TimeSlot s1 = TimeSlot.builder(u1)
                               .id(11L)
-                              .user(u1)
                               .startTime(start)
                               .endTime(start.plus(Duration.ofHours(1)))
                               .status(SlotStatus.FREE)
@@ -102,10 +102,9 @@ class AvailabilityQueryServiceTest {
     @DisplayName("getAggregatedAvailability with userIds should filter by specified users")
     void getAggregatedAvailability_withUserIds_shouldFilter() {
         List<Long> userIds = List.of(1L, 2L);
-        User u1 = User.builder().id(1L).username("u1").build();
-        TimeSlot s1 = TimeSlot.builder()
+        User u1 = User.builder("u1").id(1L).build();
+        TimeSlot s1 = TimeSlot.builder(u1)
                               .id(11L)
-                              .user(u1)
                               .startTime(start)
                               .endTime(start.plus(Duration.ofHours(1)))
                               .status(SlotStatus.FREE)
@@ -131,7 +130,7 @@ class AvailabilityQueryServiceTest {
     @Test
     @DisplayName("getUserCalendar should delegate to calendarRepository")
     void getUserCalendar_shouldDelegate() {
-        User u1 = User.builder().id(1L).username("u1").build();
+        User u1 = User.builder("u1").id(1L).build();
         Calendar cal = Calendar.of(u1);
         when(calendarRepository.findByUserId(1L)).thenReturn(Optional.of(cal));
 

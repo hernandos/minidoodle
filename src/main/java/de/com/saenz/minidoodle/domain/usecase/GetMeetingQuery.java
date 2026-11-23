@@ -15,7 +15,13 @@ public interface GetMeetingQuery {
 
     List<Meeting> getMeetingsByOrganizer(Long organizerId);
 
+    List<Meeting> getMeetingsByOrganizerUsername(String username);
+
     List<Meeting> getMeetingsByParticipant(Long userId);
 
+    List<Meeting> getMeetingsByParticipantUsername(String username);
+
     List<Meeting> getMeetingsByOrganizerAndParticipant(Long organizerId, Long participantId);
+
+    List<Meeting> getMeetingsByOrganizerAndParticipantUsername(String organizerUsername, String participantUsername);
 }

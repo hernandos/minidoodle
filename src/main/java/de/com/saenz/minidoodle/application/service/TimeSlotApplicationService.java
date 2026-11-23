@@ -30,43 +30,42 @@ public class TimeSlotApplicationService implements CreateTimeSlotUseCase, Update
     private final UserRepository userRepository;
 
     @Override
-    public TimeSlot createTimeSlot(Long userId, Instant startTime, Instant endTime) {
+    public TimeSlot createTimeSlot(String username, Instant startTime, Instant endTime) {
         validateTimeframe(startTime, endTime);
-        if (userId == null) {
-            log.warn("createTimeSlot failed: userId is null");
-            throw new IllegalArgumentException("User ID must not be null");
+        if (username == null || username.isBlank()) {
+            log.warn("createTimeSlot failed: username is blank or null");
+            throw new IllegalArgumentException("Username must not be blank");
         }
 
-        log.debug("Checking user {} existence and slot overlap in range [{} - {}]", userId, startTime, endTime);
+        log.debug("Checking user '{}' existence and slot overlap in range [{} - {}]", username, startTime, endTime);
 
-        User user = userRepository.findById(userId)
+        User user = userRepository.findByUsername(username)
                                   .orElseThrow(() -> {
-                                      log.warn("createTimeSlot failed: User not found with id {}", userId);
-                                      return new ResourceNotFoundException("User not found with id: " + userId);
+                                      log.warn("createTimeSlot failed: User not found with username '{}'", username);
+                                      return new ResourceNotFoundException("User not found with username: " + username);
                                   });
 
-        List<TimeSlot> overlapping = timeSlotRepository.findByUserIdAndTimeRange(userId, startTime, endTime);
+        List<TimeSlot> overlapping = timeSlotRepository.findByUserIdAndTimeRange(user.getId(), startTime, endTime);
         if (!overlapping.isEmpty()) {
             TimeSlot conflict = overlapping.getFirst();
-            log.warn("createTimeSlot failed: Overlap detected for user {} in timeframe [{} - {}]",
-                     userId,
+            log.warn("createTimeSlot failed: Overlap detected for user '{}' in timeframe [{} - {}]",
+                     username,
                      startTime,
                      endTime);
             throw new IllegalStateException(String.format(
-                    "Time slot [%s - %s] overlaps with existing slot [%s - %s] for user %d",
-                    startTime, endTime, conflict.getStartTime(), conflict.getEndTime(), userId
+                    "Time slot [%s - %s] overlaps with existing slot [%s - %s] for user '%s'",
+                    startTime, endTime, conflict.getStartTime(), conflict.getEndTime(), username
             ));
         }
 
-        TimeSlot timeSlot = TimeSlot.builder()
-                                    .user(user)
+        TimeSlot timeSlot = TimeSlot.builder(user)
                                     .startTime(startTime)
                                     .endTime(endTime)
                                     .status(SlotStatus.FREE)
                                     .build();
 
         TimeSlot saved = timeSlotRepository.save(timeSlot);
-        log.info("Created time slot id: {} for user: {} [{} - {}]", saved.getId(), userId, startTime, endTime);
+        log.info("Created time slot id: {} for user: {} [{} - {}]", saved.getId(), username, startTime, endTime);
         return saved;
     }
 

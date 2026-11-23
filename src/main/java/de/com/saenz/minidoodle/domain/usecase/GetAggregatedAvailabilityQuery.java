@@ -14,7 +14,11 @@ public interface GetAggregatedAvailabilityQuery {
 
     List<TimeSlot> getAggregatedAvailability(List<Long> userIds, Instant startTime, Instant endTime);
 
+    List<TimeSlot> getAggregatedAvailabilityByUsernames(List<String> usernames, Instant startTime, Instant endTime);
+
     List<TimeSlot> getAggregatedFreeAvailability(Instant startTime, Instant endTime);
 
     List<TimeSlot> getAggregatedFreeAvailability(List<Long> userIds, Instant startTime, Instant endTime);
+
+    List<TimeSlot> getAggregatedFreeAvailabilityByUsernames(List<String> usernames, Instant startTime, Instant endTime);
 }

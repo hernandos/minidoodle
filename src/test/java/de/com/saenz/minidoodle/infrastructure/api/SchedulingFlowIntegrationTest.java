@@ -45,8 +45,7 @@ class SchedulingFlowIntegrationTest {
 
     private User createUniqueUser(String prefix) {
         String uid = UUID.randomUUID().toString().substring(0, 8);
-        return userRepository.save(User.builder()
-                                       .username(prefix + "_" + uid)
+        return userRepository.save(User.builder(prefix + "_" + uid)
                                        .name("Api User " + uid)
                                        .email(prefix + "_" + uid + "@example.com")
                                        .build());
@@ -63,7 +62,7 @@ class SchedulingFlowIntegrationTest {
         Instant end = start.plus(Duration.ofHours(1));
 
         // 1. Organizer creates a free slot via POST /api/v1/time-slots
-        CreateTimeSlotRequest orgSlotReq = new CreateTimeSlotRequest(organizer.getId(), start, end);
+        CreateTimeSlotRequest orgSlotReq = new CreateTimeSlotRequest(organizer.getUsername(), start, end);
         String orgSlotJson = mockMvc.perform(post("/api/v1/time-slots")
                                                      .contentType(MediaType.APPLICATION_JSON)
                                                      .content(objectMapper.writeValueAsString(orgSlotReq)))
@@ -74,7 +73,7 @@ class SchedulingFlowIntegrationTest {
         Long orgSlotId = objectMapper.readTree(orgSlotJson).get("id").asLong();
 
         // 2. Participant creates a free slot via POST /api/v1/time-slots
-        CreateTimeSlotRequest partSlotReq = new CreateTimeSlotRequest(participant.getId(), start, end);
+        CreateTimeSlotRequest partSlotReq = new CreateTimeSlotRequest(participant.getUsername(), start, end);
         String partSlotJson = mockMvc.perform(post("/api/v1/time-slots")
                                                       .contentType(MediaType.APPLICATION_JSON)
                                                       .content(objectMapper.writeValueAsString(partSlotReq)))
@@ -83,8 +82,8 @@ class SchedulingFlowIntegrationTest {
                                      .andReturn().getResponse().getContentAsString();
         Long partSlotId = objectMapper.readTree(partSlotJson).get("id").asLong();
 
-        // 3. Query Personal Calendar view: GET /api/v1/availability/users/{userId}
-        mockMvc.perform(get("/api/v1/availability/users/" + organizer.getId()))
+        // 3. Query Personal Calendar view: GET /api/v1/availability/users/{username}
+        mockMvc.perform(get("/api/v1/availability/users/" + organizer.getUsername()))
                .andExpect(status().isOk())
                .andExpect(jsonPath("$.user.id").value(organizer.getId()))
                .andExpect(jsonPath("$.timeSlots.length()").value(1))
@@ -102,8 +101,8 @@ class SchedulingFlowIntegrationTest {
         // 5. Schedule Meeting: POST /api/v1/meetings
         ScheduleMeetingRequest meetingReq = new ScheduleMeetingRequest("Sprint Demo",
                                                                        "Show progress to stakeholders",
-                                                                       organizer.getId(),
-                                                                       List.of(participant.getId()),
+                                                                       organizer.getUsername(),
+                                                                       List.of(participant.getUsername()),
                                                                        start,
                                                                        end);
         String meetingJson = mockMvc.perform(post("/api/v1/meetings")
@@ -128,7 +127,7 @@ class SchedulingFlowIntegrationTest {
         mockMvc.perform(get("/api/v1/availability/aggregate")
                                 .param("startTime", start.toString())
                                 .param("endTime", end.toString())
-                                .param("userIds", organizer.getId() + "," + participant.getId())
+                                .param("usernames", organizer.getUsername() + "," + participant.getUsername())
                                 .param("freeOnly", "true"))
                .andExpect(status().isOk())
                .andExpect(jsonPath("$.length()").value(0));

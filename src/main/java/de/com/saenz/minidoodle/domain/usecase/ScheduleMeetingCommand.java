@@ -9,17 +9,17 @@ import java.util.List;
 public record ScheduleMeetingCommand(
         String title,
         String description,
-        Long organizerId,
-        List<Long> participantIds,
+        String organizerUsername,
+        List<String> participantUsernames,
         Instant startTime,
         Instant endTime
 ) {
     public ScheduleMeetingCommand {
-        if (participantIds == null) {
-            participantIds = List.of();
+        if (participantUsernames == null) {
+            participantUsernames = List.of();
         }
-        if (participantIds.stream().anyMatch(java.util.Objects::isNull)) {
-            throw new IllegalArgumentException("Participant IDs must not contain null elements");
+        if (participantUsernames.stream().anyMatch(java.util.Objects::isNull)) {
+            throw new IllegalArgumentException("Participant usernames must not contain null elements");
         }
     }
 }

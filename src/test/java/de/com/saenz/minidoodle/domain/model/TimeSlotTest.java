@@ -11,23 +11,32 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class TimeSlotTest {
 
+    private static final User TEST_USER = User.builder("testuser").id(1L).build();
+
+    @Test
+    @DisplayName("should throw NullPointerException when user is null in builder")
+    void builder_shouldThrowNullPointerException_whenUserIsNull() {
+        assertThatThrownBy(() -> TimeSlot.builder(null))
+                .isInstanceOf(NullPointerException.class);
+    }
+
     @Test
     @DisplayName("should accurately detect overlapping time slots")
     void overlapsWith_shouldReturnTrue_whenSlotsOverlap() {
         Instant now = Instant.parse("2026-11-09T10:00:00Z");
-        TimeSlot slot1 = TimeSlot.builder()
+        TimeSlot slot1 = TimeSlot.builder(TEST_USER)
                                  .startTime(now)
                                  .endTime(now.plus(Duration.ofHours(1)))
                                  .status(SlotStatus.FREE)
                                  .build();
 
-        TimeSlot overlappingSlot = TimeSlot.builder()
+        TimeSlot overlappingSlot = TimeSlot.builder(TEST_USER)
                                            .startTime(now.plus(Duration.ofMinutes(30)))
                                            .endTime(now.plus(Duration.ofHours(2)))
                                            .status(SlotStatus.FREE)
                                            .build();
 
-        TimeSlot nonOverlappingSlot = TimeSlot.builder()
+        TimeSlot nonOverlappingSlot = TimeSlot.builder(TEST_USER)
                                               .startTime(now.plus(Duration.ofHours(1)))
                                               .endTime(now.plus(Duration.ofHours(2)))
                                               .status(SlotStatus.FREE)
@@ -40,7 +49,7 @@ class TimeSlotTest {
     @Test
     @DisplayName("should update status when marked as busy or free")
     void markAsBusy_shouldUpdateStatus_whenCalled() {
-        TimeSlot slot = TimeSlot.builder()
+        TimeSlot slot = TimeSlot.builder(TEST_USER)
                                 .status(SlotStatus.FREE)
                                 .build();
 
@@ -61,7 +70,7 @@ class TimeSlotTest {
         Instant start = Instant.parse("2026-11-09T10:00:00Z");
         Instant end = start.plus(Duration.ofMinutes(45));
 
-        TimeSlot slot = TimeSlot.builder()
+        TimeSlot slot = TimeSlot.builder(TEST_USER)
                                 .startTime(start)
                                 .endTime(end)
                                 .build();
@@ -75,7 +84,7 @@ class TimeSlotTest {
         Instant start = Instant.parse("2026-11-09T10:00:00Z");
         Instant end = start.plus(Duration.ofHours(1));
 
-        TimeSlot slot = TimeSlot.builder()
+        TimeSlot slot = TimeSlot.builder(TEST_USER)
                                 .startTime(start)
                                 .endTime(end)
                                 .build();
@@ -95,7 +104,7 @@ class TimeSlotTest {
         Instant start = Instant.parse("2026-11-09T10:00:00Z");
         Instant end = start.plus(Duration.ofHours(1));
 
-        TimeSlot slot = TimeSlot.builder()
+        TimeSlot slot = TimeSlot.builder(TEST_USER)
                                 .startTime(start)
                                 .endTime(end)
                                 .build();
@@ -109,7 +118,7 @@ class TimeSlotTest {
     @DisplayName("should throw IllegalArgumentException when start time is not before end time")
     void validate_shouldThrowException_whenStartTimeAfterEndTime() {
         Instant now = Instant.parse("2026-11-09T10:00:00Z");
-        TimeSlot invalidSlot = TimeSlot.builder()
+        TimeSlot invalidSlot = TimeSlot.builder(TEST_USER)
                                        .startTime(now)
                                        .endTime(now.minus(Duration.ofMinutes(30)))
                                        .build();

@@ -33,8 +33,7 @@ class CalendarRepositoryAdapterTest {
 
     private User createUniqueUser(String prefix) {
         String uid = UUID.randomUUID().toString().substring(0, 8);
-        return userRepository.save(User.builder()
-                                       .username(prefix + "_" + uid)
+        return userRepository.save(User.builder(prefix + "_" + uid)
                                        .name("Calendar User " + uid)
                                        .email(prefix + "_" + uid + "@example.com")
                                        .build());
@@ -49,15 +48,13 @@ class CalendarRepositoryAdapterTest {
         Instant t1 = t0.plus(Duration.ofHours(1));
         Instant t2 = t1.plus(Duration.ofHours(1));
 
-        timeSlotRepository.save(TimeSlot.builder()
-                                        .user(user)
+        timeSlotRepository.save(TimeSlot.builder(user)
                                         .startTime(t0)
                                         .endTime(t1)
                                         .status(SlotStatus.FREE)
                                         .build());
 
-        timeSlotRepository.save(TimeSlot.builder()
-                                        .user(user)
+        timeSlotRepository.save(TimeSlot.builder(user)
                                         .startTime(t1)
                                         .endTime(t2)
                                         .status(SlotStatus.BUSY)

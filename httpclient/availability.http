@@ -3,7 +3,7 @@
 ### =========================================================================
 
 ### 3.1 Get User Availability / Calendar View - Success (200 OK)
-GET http://{{host}}/api/v1/availability/users/1
+GET http://{{host}}/api/v1/availability/users/alice
 Accept: application/json
 
 > {%
@@ -11,12 +11,12 @@ Accept: application/json
         client.assert(response.status === 200, "Expected 200 but got " + response.status);
     });
     client.test("User object present", function() {
-        client.assert(response.body.user.id === 1);
+        client.assert(response.body.user.username === "alice");
     });
 %}
 
 ### 3.2 Get User Availability with Time Range Filter - Success (200 OK)
-GET http://{{host}}/api/v1/availability/users/1?startTime=2026-11-15T00:00:00Z&endTime=2026-11-15T23:59:59Z
+GET http://{{host}}/api/v1/availability/users/alice?startTime=2026-11-15T00:00:00Z&endTime=2026-11-15T23:59:59Z
 Accept: application/json
 
 > {%
@@ -26,7 +26,7 @@ Accept: application/json
 %}
 
 ### 3.3 Get User Availability - Error: User Not Found (404 Not Found)
-GET http://{{host}}/api/v1/availability/users/999999
+GET http://{{host}}/api/v1/availability/users/nonexistentuser
 Accept: application/json
 
 > {%
@@ -46,7 +46,7 @@ Accept: application/json
 %}
 
 ### 3.5 Get Aggregated Availability Filtered by Specific Users & freeOnly=true - Success (200 OK)
-GET http://{{host}}/api/v1/availability/aggregate?startTime=2026-11-15T00:00:00Z&endTime=2026-11-15T23:59:59Z&userIds=1,2&freeOnly=true
+GET http://{{host}}/api/v1/availability/aggregate?startTime=2026-11-15T00:00:00Z&endTime=2026-11-15T23:59:59Z&usernames=alice,bob&freeOnly=true
 Accept: application/json
 
 > {%
