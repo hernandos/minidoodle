@@ -51,11 +51,10 @@ class TimeSlotControllerTest {
     @Test
     @DisplayName("POST /api/v1/time-slots should create slot and return 201 Created")
     void createTimeSlot_shouldReturnCreated_whenValid() throws Exception {
-        CreateTimeSlotRequest request = new CreateTimeSlotRequest(1L, start, end);
-        User user = User.builder().id(1L).username("alice").build();
-        TimeSlot domainSlot = TimeSlot.builder()
+        CreateTimeSlotRequest request = new CreateTimeSlotRequest("alice", start, end);
+        User user = User.builder("alice").id(1L).build();
+        TimeSlot domainSlot = TimeSlot.builder(user)
                                       .id(10L)
-                                      .user(user)
                                       .startTime(start)
                                       .endTime(end)
                                       .status(SlotStatus.FREE)
@@ -66,7 +65,7 @@ class TimeSlotControllerTest {
                                                             end,
                                                             SlotStatus.FREE);
 
-        when(createTimeSlotUseCase.createTimeSlot(1L, start, end)).thenReturn(domainSlot);
+        when(createTimeSlotUseCase.createTimeSlot("alice", start, end)).thenReturn(domainSlot);
         when(apiDtoMapper.toTimeSlotResponse(domainSlot)).thenReturn(responseDto);
 
         mockMvc.perform(post("/api/v1/time-slots")
@@ -75,9 +74,9 @@ class TimeSlotControllerTest {
                .andExpect(status().isCreated())
                .andExpect(jsonPath("$.id").value(10))
                .andExpect(jsonPath("$.status").value("FREE"))
-               .andExpect(jsonPath("$.user.id").value(1));
+               .andExpect(jsonPath("$.user.username").value("alice"));
 
-        verify(createTimeSlotUseCase).createTimeSlot(1L, start, end);
+        verify(createTimeSlotUseCase).createTimeSlot("alice", start, end);
     }
 
     @Test
@@ -99,7 +98,7 @@ class TimeSlotControllerTest {
     @Test
     @DisplayName("POST /api/v1/time-slots should return 400 Bad Request when timeframe is invalid (DTO validation)")
     void createTimeSlot_shouldReturn400_whenTimeframeInvalid() throws Exception {
-        CreateTimeSlotRequest request = new CreateTimeSlotRequest(1L, end, start);
+        CreateTimeSlotRequest request = new CreateTimeSlotRequest("alice", end, start);
 
         mockMvc.perform(post("/api/v1/time-slots")
                                 .contentType(MediaType.APPLICATION_JSON)
@@ -116,7 +115,8 @@ class TimeSlotControllerTest {
     @DisplayName("PUT /api/v1/time-slots/{id} should update slot and return 200 OK")
     void updateTimeSlot_shouldReturnOk_whenValid() throws Exception {
         UpdateTimeSlotRequest request = new UpdateTimeSlotRequest(start, end);
-        TimeSlot domainSlot = TimeSlot.builder().id(10L).startTime(start).endTime(end).status(SlotStatus.FREE).build();
+        User user = User.builder("alice").id(1L).build();
+        TimeSlot domainSlot = TimeSlot.builder(user).id(10L).startTime(start).endTime(end).status(SlotStatus.FREE).build();
         TimeSlotResponse responseDto = new TimeSlotResponse(10L, null, start, end, SlotStatus.FREE);
 
         when(updateTimeSlotUseCase.updateTimeSlot(eq(10L), eq(start), eq(end))).thenReturn(domainSlot);

@@ -77,23 +77,26 @@ public class MeetingApplicationService implements ScheduleMeetingUseCase, Cancel
     public Meeting scheduleMeeting(ScheduleMeetingCommand command) {
         validateMeetingCommand(command);
 
-        log.info("Attempting to schedule meeting '{}' for organizer {} with {} participants",
-                 command.title(), command.organizerId(), command.participantIds().size());
+        log.info("Attempting to schedule meeting '{}' for organizer '{}' with {} participants",
+                 command.title(), command.organizerUsername(), command.participantUsernames().size());
 
-        User organizer = userRepository.findById(command.organizerId())
+        User organizer = userRepository.findByUsername(command.organizerUsername())
                                        .orElseThrow(() -> {
-                                           log.warn("Meeting schedule failed: Organizer not found with id {}",
-                                                    command.organizerId());
-                                           return new ResourceNotFoundException("Organizer not found with id: " + command.organizerId());
+                                           log.warn("Meeting schedule failed: Organizer not found with username '{}'",
+                                                    command.organizerUsername());
+                                           return new ResourceNotFoundException("Organizer not found with username: " + command.organizerUsername());
                                        });
 
-        Set<Long> allUserIds = new LinkedHashSet<>();
-        allUserIds.add(command.organizerId());
-        allUserIds.addAll(command.participantIds());
+        Set<String> allUsernames = new LinkedHashSet<>();
+        allUsernames.add(command.organizerUsername());
+        allUsernames.addAll(command.participantUsernames());
 
-        log.debug("Verifying availability of {} total users: {}", allUserIds.size(), allUserIds);
+        log.debug("Verifying availability of {} total users: {}", allUsernames.size(), allUsernames);
 
-        validateAllUserExists(allUserIds);
+        validateAllUsernamesExist(allUsernames);
+
+        List<User> users = userRepository.findByUsernames(allUsernames);
+        Set<Long> allUserIds = users.stream().map(User::getId).collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new));
 
         List<TimeSlot> slotsToConsume = validateAndMarkSlotsAsBusy(allUserIds, command.startTime(), command.endTime());
 
@@ -133,11 +136,11 @@ public class MeetingApplicationService implements ScheduleMeetingUseCase, Cancel
         return slots;
     }
 
-    private void validateAllUserExists(Collection<Long> userIds) {
-        List<Long> missingIds = userRepository.findMissingIds(userIds);
-        if (!missingIds.isEmpty()) {
-            log.warn("Meeting schedule failed: Users not found with ids {}", missingIds);
-            throw new ResourceNotFoundException("Users not found with ids: " + missingIds);
+    private void validateAllUsernamesExist(Collection<String> usernames) {
+        List<String> missing = userRepository.findMissingUsernames(usernames);
+        if (!missing.isEmpty()) {
+            log.warn("Meeting schedule failed: Users not found with usernames {}", missing);
+            throw new ResourceNotFoundException("Users not found with usernames: " + missing);
         }
     }
 
@@ -177,9 +180,9 @@ public class MeetingApplicationService implements ScheduleMeetingUseCase, Cancel
             log.warn("Command validation failed: title is blank");
             throw new IllegalArgumentException("Meeting title must not be blank");
         }
-        if (command.organizerId() == null) {
-            log.warn("Command validation failed: organizerId is null");
-            throw new IllegalArgumentException("Organizer ID must not be null");
+        if (command.organizerUsername() == null || command.organizerUsername().isBlank()) {
+            log.warn("Command validation failed: organizerUsername is blank or null");
+            throw new IllegalArgumentException("Organizer username must not be blank");
         }
         if (command.startTime() == null || command.endTime() == null) {
             log.warn("Command validation failed: null start or end time");
@@ -191,9 +194,9 @@ public class MeetingApplicationService implements ScheduleMeetingUseCase, Cancel
                      command.endTime());
             throw new IllegalArgumentException("Meeting start time must be strictly before end time");
         }
-        if (command.participantIds() != null && command.participantIds().stream().anyMatch(Objects::isNull)) {
-            log.warn("Command validation failed: participantIds contains null");
-            throw new IllegalArgumentException("Participant IDs must not contain null elements");
+        if (command.participantUsernames() != null && command.participantUsernames().stream().anyMatch(Objects::isNull)) {
+            log.warn("Command validation failed: participantUsernames contains null");
+            throw new IllegalArgumentException("Participant usernames must not contain null elements");
         }
     }
 }

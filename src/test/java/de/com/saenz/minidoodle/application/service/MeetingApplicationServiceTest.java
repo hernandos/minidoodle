@@ -58,8 +58,8 @@ class MeetingApplicationServiceTest {
                 Optional.of(meterRegistry)
         );
 
-        organizer = User.builder().id(1L).username("org").build();
-        participant = User.builder().id(2L).username("part").build();
+        organizer = User.builder("org").id(1L).build();
+        participant = User.builder("part").id(2L).build();
     }
 
     @Test
@@ -69,29 +69,28 @@ class MeetingApplicationServiceTest {
         ScheduleMeetingCommand command = new ScheduleMeetingCommand(
                 "Sprint Planning",
                 "Discuss backlog items",
-                1L,
-                List.of(2L),
+                "org",
+                List.of("part"),
                 start,
                 end
         );
 
-        TimeSlot orgSlot = TimeSlot.builder()
+        TimeSlot orgSlot = TimeSlot.builder(organizer)
                                    .id(101L)
-                                   .user(organizer)
                                    .startTime(start)
                                    .endTime(end)
                                    .status(SlotStatus.FREE)
                                    .build();
-        TimeSlot partSlot = TimeSlot.builder()
+        TimeSlot partSlot = TimeSlot.builder(participant)
                                     .id(102L)
-                                    .user(participant)
                                     .startTime(start)
                                     .endTime(end)
                                     .status(SlotStatus.FREE)
                                     .build();
 
-        when(userRepository.findById(1L)).thenReturn(Optional.of(organizer));
-        when(userRepository.findMissingIds(anyCollection())).thenReturn(List.of());
+        when(userRepository.findByUsername("org")).thenReturn(Optional.of(organizer));
+        when(userRepository.findMissingUsernames(anyCollection())).thenReturn(List.of());
+        when(userRepository.findByUsernames(anyCollection())).thenReturn(List.of(organizer, participant));
         when(timeSlotRepository.findByUserIdsAndStartTimeAndEndTime(List.of(1L, 2L), start, end))
                 .thenReturn(List.of(orgSlot, partSlot));
         when(timeSlotRepository.saveAll(anyList())).thenAnswer(inv -> inv.getArgument(0));
@@ -124,22 +123,22 @@ class MeetingApplicationServiceTest {
         ScheduleMeetingCommand command = new ScheduleMeetingCommand(
                 "1-on-1",
                 null,
-                1L,
-                List.of(2L),
+                "org",
+                List.of("part"),
                 start,
                 end
         );
 
-        TimeSlot orgSlot = TimeSlot.builder()
+        TimeSlot orgSlot = TimeSlot.builder(organizer)
                                    .id(101L)
-                                   .user(organizer)
                                    .startTime(start)
                                    .endTime(end)
                                    .status(SlotStatus.FREE)
                                    .build();
 
-        when(userRepository.findById(1L)).thenReturn(Optional.of(organizer));
-        when(userRepository.findMissingIds(anyCollection())).thenReturn(List.of());
+        when(userRepository.findByUsername("org")).thenReturn(Optional.of(organizer));
+        when(userRepository.findMissingUsernames(anyCollection())).thenReturn(List.of());
+        when(userRepository.findByUsernames(anyCollection())).thenReturn(List.of(organizer, participant));
         when(timeSlotRepository.findByUserIdsAndStartTimeAndEndTime(List.of(1L, 2L), start, end))
                 .thenReturn(List.of(orgSlot));
 
@@ -157,29 +156,28 @@ class MeetingApplicationServiceTest {
         ScheduleMeetingCommand command = new ScheduleMeetingCommand(
                 "1-on-1",
                 null,
-                1L,
-                List.of(2L),
+                "org",
+                List.of("part"),
                 start,
                 end
         );
 
-        TimeSlot orgSlot = TimeSlot.builder()
+        TimeSlot orgSlot = TimeSlot.builder(organizer)
                                    .id(101L)
-                                   .user(organizer)
                                    .startTime(start)
                                    .endTime(end)
                                    .status(SlotStatus.FREE)
                                    .build();
-        TimeSlot partSlot = TimeSlot.builder()
+        TimeSlot partSlot = TimeSlot.builder(participant)
                                     .id(102L)
-                                    .user(participant)
                                     .startTime(start)
                                     .endTime(end)
                                     .status(SlotStatus.BUSY)
                                     .build();
 
-        when(userRepository.findById(1L)).thenReturn(Optional.of(organizer));
-        when(userRepository.findMissingIds(anyCollection())).thenReturn(List.of());
+        when(userRepository.findByUsername("org")).thenReturn(Optional.of(organizer));
+        when(userRepository.findMissingUsernames(anyCollection())).thenReturn(List.of());
+        when(userRepository.findByUsernames(anyCollection())).thenReturn(List.of(organizer, participant));
         when(timeSlotRepository.findByUserIdsAndStartTimeAndEndTime(List.of(1L, 2L), start, end))
                 .thenReturn(List.of(orgSlot, partSlot));
 
@@ -195,43 +193,43 @@ class MeetingApplicationServiceTest {
     @Test
     @DisplayName("scheduleMeeting should throw ResourceNotFoundException when organizer is not found")
     void scheduleMeeting_shouldThrowResourceNotFoundException_whenOrganizerNotFound() {
-        ScheduleMeetingCommand command = new ScheduleMeetingCommand("Sync", null, 99L, List.of(), start, end);
-        when(userRepository.findById(99L)).thenReturn(Optional.empty());
+        ScheduleMeetingCommand command = new ScheduleMeetingCommand("Sync", null, "ghost", List.of(), start, end);
+        when(userRepository.findByUsername("ghost")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> meetingApplicationService.scheduleMeeting(command))
                 .isInstanceOf(ResourceNotFoundException.class)
-                .hasMessageContaining("Organizer not found with id: 99");
+                .hasMessageContaining("Organizer not found with username: ghost");
     }
 
     @Test
     @DisplayName("scheduleMeeting should throw ResourceNotFoundException when participant user does not exist")
     void scheduleMeeting_shouldThrowResourceNotFoundException_whenParticipantNotFound() {
-        ScheduleMeetingCommand command = new ScheduleMeetingCommand("Sync", null, 1L, List.of(99L), start, end);
-        when(userRepository.findById(1L)).thenReturn(Optional.of(organizer));
-        when(userRepository.findMissingIds(anyCollection())).thenReturn(List.of(99L));
+        ScheduleMeetingCommand command = new ScheduleMeetingCommand("Sync", null, "org", List.of("ghost"), start, end);
+        when(userRepository.findByUsername("org")).thenReturn(Optional.of(organizer));
+        when(userRepository.findMissingUsernames(anyCollection())).thenReturn(List.of("ghost"));
 
         assertThatThrownBy(() -> meetingApplicationService.scheduleMeeting(command))
                 .isInstanceOf(ResourceNotFoundException.class)
-                .hasMessageContaining("Users not found with ids: [99]");
+                .hasMessageContaining("Users not found with usernames: [ghost]");
     }
 
     @Test
-    @DisplayName("scheduleMeeting should throw IllegalArgumentException when participantIds list contains null")
+    @DisplayName("scheduleMeeting should throw IllegalArgumentException when participantUsernames list contains null")
     void scheduleMeeting_shouldThrowIllegalArgumentException_whenParticipantIdsContainsNull() {
-        List<Long> participantsWithNull = new java.util.ArrayList<>();
-        participantsWithNull.add(2L);
+        List<String> participantsWithNull = new java.util.ArrayList<>();
+        participantsWithNull.add("part");
         participantsWithNull.add(null);
 
-        assertThatThrownBy(() -> new ScheduleMeetingCommand("Sync", null, 1L, participantsWithNull, start, end))
+        assertThatThrownBy(() -> new ScheduleMeetingCommand("Sync", null, "org", participantsWithNull, start, end))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("Participant IDs must not contain null elements");
+                .hasMessageContaining("Participant usernames must not contain null elements");
     }
 
     @Test
     @DisplayName("cancelMeeting should mark consumed slots as free and delete meeting")
     void cancelMeeting_shouldRevertSlotsToFree_andDeleteMeeting() {
-        TimeSlot slot1 = TimeSlot.builder().id(101L).startTime(start).endTime(end).status(SlotStatus.BUSY).build();
-        TimeSlot slot2 = TimeSlot.builder().id(102L).startTime(start).endTime(end).status(SlotStatus.BUSY).build();
+        TimeSlot slot1 = TimeSlot.builder(organizer).id(101L).startTime(start).endTime(end).status(SlotStatus.BUSY).build();
+        TimeSlot slot2 = TimeSlot.builder(participant).id(102L).startTime(start).endTime(end).status(SlotStatus.BUSY).build();
         Meeting meeting = Meeting.of("Sync", null, organizer);
         meeting.addConsumedSlot(slot1);
         meeting.addConsumedSlot(slot2);

@@ -67,8 +67,7 @@ class ApplicationServicesIntegrationTest {
 
     private User createUniqueUser(String prefix) {
         String uid = UUID.randomUUID().toString().substring(0, 8);
-        return userRepository.save(User.builder()
-                                       .username(prefix + "_" + uid)
+        return userRepository.save(User.builder(prefix + "_" + uid)
                                        .name("User " + uid)
                                        .email(prefix + "_" + uid + "@example.com")
                                        .build());
@@ -86,9 +85,9 @@ class ApplicationServicesIntegrationTest {
         Instant end = start.plus(Duration.ofHours(1));
 
         // 1. Proactively create free slots
-        TimeSlot orgSlot = createTimeSlotUseCase.createTimeSlot(organizer.getId(), start, end);
-        TimeSlot p1Slot = createTimeSlotUseCase.createTimeSlot(participant1.getId(), start, end);
-        TimeSlot p2Slot = createTimeSlotUseCase.createTimeSlot(participant2.getId(), start, end);
+        TimeSlot orgSlot = createTimeSlotUseCase.createTimeSlot(organizer.getUsername(), start, end);
+        TimeSlot p1Slot = createTimeSlotUseCase.createTimeSlot(participant1.getUsername(), start, end);
+        TimeSlot p2Slot = createTimeSlotUseCase.createTimeSlot(participant2.getUsername(), start, end);
 
         assertThat(orgSlot.getStatus()).isEqualTo(SlotStatus.FREE);
         assertThat(p1Slot.getStatus()).isEqualTo(SlotStatus.FREE);
@@ -103,8 +102,8 @@ class ApplicationServicesIntegrationTest {
         ScheduleMeetingCommand command = new ScheduleMeetingCommand(
                 "Architecture Review",
                 "Deep dive on DDD & CQRS-lite",
-                organizer.getId(),
-                List.of(participant1.getId(), participant2.getId()),
+                organizer.getUsername(),
+                List.of(participant1.getUsername(), participant2.getUsername()),
                 start,
                 end
         );
@@ -134,8 +133,8 @@ class ApplicationServicesIntegrationTest {
         ScheduleMeetingCommand conflictCommand = new ScheduleMeetingCommand(
                 "Conflicting Meeting",
                 null,
-                organizer.getId(),
-                List.of(participant1.getId()),
+                organizer.getUsername(),
+                List.of(participant1.getUsername()),
                 start,
                 end
         );
@@ -163,7 +162,7 @@ class ApplicationServicesIntegrationTest {
         Instant start = Instant.parse("2026-11-15T08:00:00Z");
         Instant end = start.plus(Duration.ofHours(2));
 
-        TimeSlot slot = createTimeSlotUseCase.createTimeSlot(user.getId(), start, end);
+        TimeSlot slot = createTimeSlotUseCase.createTimeSlot(user.getUsername(), start, end);
         assertThat(slot.getId()).isNotNull();
 
         Instant newStart = start.plus(Duration.ofHours(4));
@@ -185,11 +184,11 @@ class ApplicationServicesIntegrationTest {
         Instant start = Instant.parse("2026-11-20T11:00:00Z");
         Instant end = start.plus(Duration.ofMinutes(30));
 
-        TimeSlot orgSlot = createTimeSlotUseCase.createTimeSlot(organizer.getId(), start, end);
-        TimeSlot partSlot = createTimeSlotUseCase.createTimeSlot(participant.getId(), start, end);
+        TimeSlot orgSlot = createTimeSlotUseCase.createTimeSlot(organizer.getUsername(), start, end);
+        TimeSlot partSlot = createTimeSlotUseCase.createTimeSlot(participant.getUsername(), start, end);
 
         Meeting meeting = scheduleMeetingUseCase.scheduleMeeting(new ScheduleMeetingCommand(
-                "Quick Sync", null, organizer.getId(), List.of(participant.getId()), start, end
+                "Quick Sync", null, organizer.getUsername(), List.of(participant.getUsername()), start, end
         ));
 
         assertThat(timeSlotRepository.findById(orgSlot.getId())).get()

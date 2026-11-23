@@ -26,5 +26,9 @@ public interface UserRepository {
 
     List<Long> findMissingIds(Collection<Long> ids);
 
+    List<String> findMissingUsernames(Collection<String> usernames);
+
+    List<User> findByUsernames(Collection<String> usernames);
+
     void deleteById(Long id);
 }

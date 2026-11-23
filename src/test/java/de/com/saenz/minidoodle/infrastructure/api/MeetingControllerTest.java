@@ -52,13 +52,13 @@ class MeetingControllerTest {
     @DisplayName("POST /api/v1/meetings should schedule meeting and return 201 Created")
     void scheduleMeeting_shouldReturnCreated_whenValid() throws Exception {
         ScheduleMeetingRequest request = new ScheduleMeetingRequest(
-                "Design Sync", "Discuss architecture", 1L, List.of(2L), start, end
+                "Design Sync", "Discuss architecture", "org", List.of("part"), start, end
         );
         ScheduleMeetingCommand command = new ScheduleMeetingCommand(
-                "Design Sync", "Discuss architecture", 1L, List.of(2L), start, end
+                "Design Sync", "Discuss architecture", "org", List.of("part"), start, end
         );
 
-        User org = User.builder().id(1L).username("org").build();
+        User org = User.builder("org").id(1L).build();
         Meeting domainMeeting = Meeting.of("Design Sync", "Discuss architecture", org);
         MeetingResponse responseDto = new MeetingResponse(
                 100L, "Design Sync", "Discuss architecture",
@@ -86,7 +86,7 @@ class MeetingControllerTest {
     @DisplayName("POST /api/v1/meetings should return 400 Bad Request when validation fails")
     void scheduleMeeting_shouldReturn400_whenTitleIsBlank() throws Exception {
         ScheduleMeetingRequest request = new ScheduleMeetingRequest(
-                "", null, 1L, List.of(2L), start, end
+                "", null, "org", List.of("part"), start, end
         );
 
         mockMvc.perform(post("/api/v1/meetings")
@@ -103,15 +103,15 @@ class MeetingControllerTest {
     @DisplayName("POST /api/v1/meetings should return 409 Conflict when participant is unavailable")
     void scheduleMeeting_shouldReturn409_whenParticipantUnavailable() throws Exception {
         ScheduleMeetingRequest request = new ScheduleMeetingRequest(
-                "Sync", null, 1L, List.of(2L), start, end
+                "Sync", null, "org", List.of("part"), start, end
         );
         ScheduleMeetingCommand command = new ScheduleMeetingCommand(
-                "Sync", null, 1L, List.of(2L), start, end
+                "Sync", null, "org", List.of("part"), start, end
         );
 
         when(apiDtoMapper.toScheduleMeetingCommand(any())).thenReturn(command);
         when(scheduleMeetingUseCase.scheduleMeeting(command))
-                .thenThrow(new IllegalStateException("User 2 is not available: no matching slot found"));
+                .thenThrow(new IllegalStateException("User part is not available: no matching slot found"));
 
         mockMvc.perform(post("/api/v1/meetings")
                                 .contentType(MediaType.APPLICATION_JSON)
@@ -119,13 +119,13 @@ class MeetingControllerTest {
                .andExpect(status().isConflict())
                .andExpect(jsonPath("$.title").value("Business State Conflict"))
                .andExpect(jsonPath("$.status").value(409))
-               .andExpect(jsonPath("$.detail").value("User 2 is not available: no matching slot found"));
+               .andExpect(jsonPath("$.detail").value("User part is not available: no matching slot found"));
     }
 
     @Test
     @DisplayName("GET /api/v1/meetings/{id} should return 200 OK when found")
     void getMeetingById_shouldReturnOk_whenMeetingExists() throws Exception {
-        User org = User.builder().id(1L).username("org").build();
+        User org = User.builder("org").id(1L).build();
         Meeting meeting = Meeting.of("Retrospective", null, org);
         MeetingResponse responseDto = new MeetingResponse(
                 50L, "Retrospective", null, new UserResponse(1L, "org", null, null),
@@ -153,7 +153,7 @@ class MeetingControllerTest {
     @Test
     @DisplayName("GET /api/v1/meetings?organizerId=1 should return meetings organized by user")
     void getMeetings_byOrganizer_shouldReturnMeetings() throws Exception {
-        User org = User.builder().id(1L).username("org").build();
+        User org = User.builder("org").id(1L).build();
         Meeting meeting = Meeting.of("Sync", null, org);
         MeetingResponse responseDto = new MeetingResponse(
                 50L, "Sync", null, new UserResponse(1L, "org", null, null),
@@ -177,14 +177,14 @@ class MeetingControllerTest {
                .andExpect(status().isBadRequest())
                .andExpect(jsonPath("$.title").value("Invalid Argument"))
                .andExpect(jsonPath("$.status").value(400))
-               .andExpect(jsonPath("$.detail").value("At least one filter parameter ('organizerId' or 'participantId') is required"));
+               .andExpect(jsonPath("$.detail").value("At least one filter parameter ('organizer', 'participant', 'organizerId', or 'participantId') is required"));
 
     }
 
     @Test
     @DisplayName("GET /api/v1/meetings?participantId=2 should return meetings where user is a participant")
     void getMeetings_byParticipant_shouldReturnMeetings() throws Exception {
-        User org = User.builder().id(1L).username("org").build();
+        User org = User.builder("org").id(1L).build();
         Meeting meeting = Meeting.of("Retrospective", null, org);
         MeetingResponse responseDto = new MeetingResponse(
                 60L, "Retrospective", null, new UserResponse(1L, "org", null, null),
@@ -205,7 +205,7 @@ class MeetingControllerTest {
     @DisplayName(
             "GET /api/v1/meetings with both organizerId and participantId should return meetings organized by user where participant attends")
     void getMeetings_withBothFilters_shouldReturnCombinedResults() throws Exception {
-        User org = User.builder().id(1L).username("org").build();
+        User org = User.builder("org").id(1L).build();
         Meeting meeting = Meeting.of("Sync", null, org);
         MeetingResponse responseDto = new MeetingResponse(
                 50L, "Sync", null, new UserResponse(1L, "org", null, null),

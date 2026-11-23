@@ -36,6 +36,48 @@ public class MiniDoodleSimulation extends Simulation {
             .contentTypeHeader("application/json")
             .shareConnections();
 
+    @Override
+    public void before() {
+        System.out.println("MiniDoodleSimulation: Initializing test data on " + BASE_URL);
+        try {
+            java.net.http.HttpClient client = java.net.http.HttpClient.newHttpClient();
+
+            // 1. Ensure user 'alice' exists
+            postJsonQuietly(client, BASE_URL + "/api/v1/users", """
+                    {"username":"alice","name":"Alice Wonderland","email":"alice@example.com"}
+                    """);
+
+            // 2. Ensure user 'bob' exists
+            postJsonQuietly(client, BASE_URL + "/api/v1/users", """
+                    {"username":"bob","name":"Bob Builder","email":"bob@example.com"}
+                    """);
+
+            // 3. Ensure matching free slots exist for the race condition test
+            postJsonQuietly(client, BASE_URL + "/api/v1/time-slots", String.format("""
+                    {"username":"alice","startTime":"%s","endTime":"%s"}
+                    """, CONCURRENT_START, CONCURRENT_END));
+
+            postJsonQuietly(client, BASE_URL + "/api/v1/time-slots", String.format("""
+                    {"username":"bob","startTime":"%s","endTime":"%s"}
+                    """, CONCURRENT_START, CONCURRENT_END));
+        } catch (Exception e) {
+            System.err.println("MiniDoodleSimulation setup warning: " + e.getMessage());
+        }
+    }
+
+    private void postJsonQuietly(java.net.http.HttpClient client, String url, String json) {
+        try {
+            java.net.http.HttpRequest req = java.net.http.HttpRequest.newBuilder()
+                    .uri(java.net.URI.create(url))
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
+                    .POST(java.net.http.HttpRequest.BodyPublishers.ofString(json))
+                    .build();
+            client.send(req, java.net.http.HttpResponse.BodyHandlers.discarding());
+        } catch (Exception ignored) {
+        }
+    }
+
     // -------------------------------------------------------------------------
     // 1. RACE CONDITION SCENARIO (DOUBLE-BOOKING / OPTIMISTIC LOCKING)
     // -------------------------------------------------------------------------
@@ -55,8 +97,8 @@ public class MiniDoodleSimulation extends Simulation {
                                     {
                                       "title": "Concurrent Team Sync",
                                       "description": "Double-booking stress test",
-                                      "organizerId": 1,
-                                      "participantIds": [2],
+                                      "organizerUsername": "alice",
+                                      "participantUsernames": ["bob"],
                                       "startTime": "%s",
                                       "endTime": "%s"
                                     }
@@ -87,7 +129,7 @@ public class MiniDoodleSimulation extends Simulation {
     // -------------------------------------------------------------------------
     // Sequential user workflow:
     // 1. Declare proactive FREE time slot (POST /api/v1/time-slots)
-    // 2. Query user's personal calendar (GET /api/v1/availability/users/{userId})
+    // 2. Query user's personal calendar (GET /api/v1/availability/users/{username})
     // 3. Schedule meeting consuming the free slot (POST /api/v1/meetings)
     private static final AtomicLong USER_JOURNEY_OFFSET = new AtomicLong(100);
 
@@ -103,13 +145,13 @@ public class MiniDoodleSimulation extends Simulation {
 
     private final ScenarioBuilder basicUserJourneyScenario = scenario("Scenario 3 - Basic User Journey")
             .feed(userJourneyFeeder)
-            // Step 1: Create a proactive FREE time slot for organizer (ID: 1)
+            // Step 1: Create a proactive FREE time slot for organizer (alice)
             .exec(
                     http("1. Proactively Declare Free Time Slot")
                             .post("/api/v1/time-slots")
                             .body(StringBody("""
                                     {
-                                      "userId": 1,
+                                      "username": "alice",
                                       "startTime": "#{journeyStart}",
                                       "endTime": "#{journeyEnd}"
                                     }
@@ -117,13 +159,13 @@ public class MiniDoodleSimulation extends Simulation {
                             .check(status().is(201))
             )
             .pause(Duration.ofMillis(250))
-            // Step 2: Also declare matching FREE slot for participant (ID: 2) so meeting can be booked
+            // Step 2: Also declare matching FREE slot for participant (bob) so meeting can be booked
             .exec(
                     http("2. Declare Free Time Slot for Participant")
                             .post("/api/v1/time-slots")
                             .body(StringBody("""
                                     {
-                                      "userId": 2,
+                                      "username": "bob",
                                       "startTime": "#{journeyStart}",
                                       "endTime": "#{journeyEnd}"
                                     }
@@ -134,7 +176,7 @@ public class MiniDoodleSimulation extends Simulation {
             // Step 3: Check availability / personal calendar
             .exec(
                     http("3. Check Personal Calendar Availability")
-                            .get("/api/v1/availability/users/1")
+                            .get("/api/v1/availability/users/alice")
                             .queryParam("startTime", "#{journeyStart}")
                             .queryParam("endTime", "#{journeyEnd}")
                             .check(status().is(200))
@@ -148,8 +190,8 @@ public class MiniDoodleSimulation extends Simulation {
                                     {
                                       "title": "Sprint Review & Retro",
                                       "description": "Sequential user journey booked meeting",
-                                      "organizerId": 1,
-                                      "participantIds": [2],
+                                      "organizerUsername": "alice",
+                                      "participantUsernames": ["bob"],
                                       "startTime": "#{journeyStart}",
                                       "endTime": "#{journeyEnd}"
                                     }

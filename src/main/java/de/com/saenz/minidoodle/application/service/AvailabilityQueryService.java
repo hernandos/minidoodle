@@ -31,7 +31,45 @@ public class AvailabilityQueryService implements GetAggregatedAvailabilityQuery,
 
     private final TimeSlotRepository timeSlotRepository;
     private final CalendarRepository calendarRepository;
+    private final de.com.saenz.minidoodle.domain.repository.UserRepository userRepository;
     private final Optional<MeterRegistry> meterRegistry;
+
+    @Override
+    public List<TimeSlot> getAggregatedAvailabilityByUsernames(List<String> usernames, Instant startTime, Instant endTime) {
+        if (usernames == null || usernames.isEmpty()) {
+            return List.of();
+        }
+        List<Long> ids = userRepository.findByUsernames(usernames).stream().map(de.com.saenz.minidoodle.domain.model.User::getId).toList();
+        return getAggregatedAvailability(ids, startTime, endTime);
+    }
+
+    @Override
+    public List<TimeSlot> getAggregatedFreeAvailabilityByUsernames(List<String> usernames, Instant startTime, Instant endTime) {
+        if (usernames == null || usernames.isEmpty()) {
+            return List.of();
+        }
+        List<Long> ids = userRepository.findByUsernames(usernames).stream().map(de.com.saenz.minidoodle.domain.model.User::getId).toList();
+        return getAggregatedFreeAvailability(ids, startTime, endTime);
+    }
+
+    @Override
+    public Optional<Calendar> getUserCalendarByUsername(String username) {
+        if (username == null || username.isBlank()) {
+            return Optional.empty();
+        }
+        log.debug("Fetching full calendar for username: {}", username);
+        return calendarRepository.findByUsername(username);
+    }
+
+    @Override
+    public Optional<Calendar> getUserCalendarByUsername(String username, Instant startTime, Instant endTime) {
+        if (username == null || username.isBlank()) {
+            return Optional.empty();
+        }
+        validateTimeframe(startTime, endTime);
+        log.debug("Fetching calendar for username: {} in timeframe [{} - {}]", username, startTime, endTime);
+        return calendarRepository.findByUsernameAndTimeRange(username, startTime, endTime);
+    }
 
     @Override
     public List<TimeSlot> getAggregatedAvailability(Instant startTime, Instant endTime) {

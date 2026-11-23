@@ -30,8 +30,7 @@ public class UserApplicationService implements CreateUserUseCase {
             throw new IllegalStateException("Email '" + email + "' is already registered");
         }
 
-        User user = User.builder()
-                        .username(username)
+        User user = User.builder(username)
                         .name(name)
                         .email(email)
                         .build();

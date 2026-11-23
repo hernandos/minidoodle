@@ -24,6 +24,7 @@ public class UserRepositoryAdapter implements UserRepository {
     private final UserEntityMapper userEntityMapper;
 
     @Override
+    @org.springframework.cache.annotation.CacheEvict(value = "users-by-username", key = "#user.username")
     public User save(User user) {
         UserEntity entity = userEntityMapper.toEntity(user);
         UserEntity saved = springDataUserRepository.save(entity);
@@ -41,6 +42,7 @@ public class UserRepositoryAdapter implements UserRepository {
     }
 
     @Override
+    @org.springframework.cache.annotation.Cacheable(value = "users-by-username", key = "#username")
     public Optional<User> findByUsername(String username) {
         return springDataUserRepository.findByUsername(username).map(userEntityMapper::toDomain);
     }
@@ -68,6 +70,29 @@ public class UserRepositoryAdapter implements UserRepository {
                   .filter(id -> !existingIds.contains(id))
                   .distinct()
                   .toList();
+    }
+
+    @Override
+    public List<String> findMissingUsernames(Collection<String> usernames) {
+        if (usernames == null || usernames.isEmpty()) {
+            return List.of();
+        }
+
+        Set<String> existing = Set.copyOf(springDataUserRepository.findUsernamesByUsernameIn(usernames));
+        return usernames.stream()
+                        .filter(u -> !existing.contains(u))
+                        .distinct()
+                        .toList();
+    }
+
+    @Override
+    public List<User> findByUsernames(Collection<String> usernames) {
+        if (usernames == null || usernames.isEmpty()) {
+            return List.of();
+        }
+        return springDataUserRepository.findByUsernameIn(usernames).stream()
+                                       .map(userEntityMapper::toDomain)
+                                       .toList();
     }
 
     @Override

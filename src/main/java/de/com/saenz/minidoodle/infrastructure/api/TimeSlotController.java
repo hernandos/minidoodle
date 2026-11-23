@@ -51,7 +51,7 @@ public class TimeSlotController {
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
     public TimeSlotResponse createTimeSlot(@Valid @RequestBody CreateTimeSlotRequest request) {
-        TimeSlot created = createTimeSlotUseCase.createTimeSlot(request.userId(),
+        TimeSlot created = createTimeSlotUseCase.createTimeSlot(request.username(),
                                                                 request.startTime(),
                                                                 request.endTime());
         return apiDtoMapper.toTimeSlotResponse(created);

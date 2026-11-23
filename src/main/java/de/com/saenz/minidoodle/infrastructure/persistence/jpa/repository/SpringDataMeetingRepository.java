@@ -28,8 +28,17 @@ public interface SpringDataMeetingRepository extends JpaRepository<MeetingEntity
     List<MeetingEntity> findByOrganizerId(Long organizerId);
 
     @EntityGraph(attributePaths = {"organizer", "timeSlots", "timeSlots.user"})
+    List<MeetingEntity> findByOrganizer_Username(String username);
+
+    @EntityGraph(attributePaths = {"organizer", "timeSlots", "timeSlots.user"})
     List<MeetingEntity> findDistinctByTimeSlots_User_Id(Long userId);
 
     @EntityGraph(attributePaths = {"organizer", "timeSlots", "timeSlots.user"})
+    List<MeetingEntity> findDistinctByTimeSlots_User_Username(String username);
+
+    @EntityGraph(attributePaths = {"organizer", "timeSlots", "timeSlots.user"})
     List<MeetingEntity> findDistinctByOrganizer_IdAndTimeSlots_User_Id(Long organizerId, Long userId);
+
+    @EntityGraph(attributePaths = {"organizer", "timeSlots", "timeSlots.user"})
+    List<MeetingEntity> findDistinctByOrganizer_UsernameAndTimeSlots_User_Username(String organizerUsername, String participantUsername);
 }

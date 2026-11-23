@@ -149,7 +149,7 @@ The platform relies on proactive availability: users must explicitly create avai
   modifiable duration; they inherit the timeframe of the slots they consume.
 * **Why TimeSlot IDs are not used in the Schedule Meeting API**: The meeting creation request (`ScheduleMeetingRequest`)
   does **not** accept physical TimeSlot identifiers (`timeSlotId`). Instead, it accepts the desired `startTime`,
-  `endTime`, `organizerId`, and `participantIds`. The domain service dynamically resolves, verifies, and locks the
+  `endTime`, `organizerUsername`, and `participantUsernames`. The domain service dynamically resolves, verifies, and locks the
   matching `FREE` time slots for all involved parties ($N$ distinct time slots for $N$ participants). Requiring the
   client to know and supply individual TimeSlot IDs for each participant would leak internal storage identifiers into the
   scheduling abstraction and introduce client-side coordination overhead. It would also create race conditions if
@@ -296,13 +296,13 @@ All endpoints are versioned under `/api/v1` and produce/consume `application/jso
 |---|---|---|---|
 | `POST` | `/api/v1/meetings` | Schedule a meeting (consumes matching slots to `BUSY`) | `201 Created`, `400 Bad Request`, `404 Not Found`, `409 Conflict` |
 | `GET` | `/api/v1/meetings/{id}` | Retrieve details of a scheduled meeting | `200 OK`, `404 Not Found` |
-| `GET` | `/api/v1/meetings` | Query meetings by `organizerId` and/or `participantId` | `200 OK`, `400 Bad Request` |
+| `GET` | `/api/v1/meetings` | Query meetings by `organizer` and/or `participant` username | `200 OK`, `400 Bad Request` |
 | `DELETE` | `/api/v1/meetings/{id}` | Cancel meeting and release consumed slots back to `FREE` | `204 No Content`, `400 Bad Request`, `404 Not Found` |
 
 ### 4. Availability & Calendars
 | Method | Endpoint | Description | Status Codes |
 |---|---|---|---|
-| `GET` | `/api/v1/availability/users/{userId}` | Retrieve personal calendar view (optional timeframe filter) | `200 OK`, `400 Bad Request`, `404 Not Found` |
+| `GET` | `/api/v1/availability/users/{username}` | Retrieve personal calendar view (optional timeframe filter) | `200 OK`, `400 Bad Request`, `404 Not Found` |
 | `GET` | `/api/v1/availability/aggregate` | Aggregated availability across all or selected users | `200 OK`, `400 Bad Request` |
 
 ### 5. Actuator & Observability
@@ -344,10 +344,10 @@ To test the complete lifecycle of proactive availability and meeting management:
    - Create a `FREE` slot for `alice` (e.g., `2026-11-20T10:00:00Z` to `2026-11-20T11:00:00Z`) via `POST /api/v1/time-slots`.
    - Create a matching `FREE` slot for `bob` for the identical timeframe via `POST /api/v1/time-slots`.
 3. **Query Availability:**
-   - Retrieve Alice's personal calendar via `GET /api/v1/availability/users/{aliceId}` to verify the `FREE` slot.
+   - Retrieve Alice's personal calendar via `GET /api/v1/availability/users/alice` to verify the `FREE` slot.
    - Query aggregated availability via `GET /api/v1/availability/aggregate?startTime=2026-11-20T00:00:00Z&endTime=2026-11-20T23:59:59Z&freeOnly=true` to verify both users appear available.
 4. **Schedule the Meeting:**
-   - Schedule the meeting via `POST /api/v1/meetings` with `organizerId: aliceId`, `participantIds: [bobId]`, and the matching timeframe.
+   - Schedule the meeting via `POST /api/v1/meetings` with `organizerUsername: "alice"`, `participantUsernames: ["bob"]`, and the matching timeframe.
    - The response returns status `201 Created` and shows 2 consumed slots.
 5. **Verify Slots Transitioned to BUSY:**
    - Re-query aggregated availability with `freeOnly=true`; neither Alice nor Bob will appear in this window.
@@ -384,7 +384,7 @@ To test the complete lifecycle of proactive availability and meeting management:
 **Request:** `POST /api/v1/time-slots`
 ```json
 {
-  "userId": 1,
+  "username": "alice",
   "startTime": "2026-11-20T10:00:00Z",
   "endTime": "2026-11-20T11:00:00Z"
 }
@@ -410,8 +410,8 @@ To test the complete lifecycle of proactive availability and meeting management:
 {
   "title": "Sprint Planning",
   "description": "Bi-weekly sprint planning session",
-  "organizerId": 1,
-  "participantIds": [2],
+  "organizerUsername": "alice",
+  "participantUsernames": ["bob"],
   "startTime": "2026-11-20T10:00:00Z",
   "endTime": "2026-11-20T11:00:00Z"
 }
@@ -550,7 +550,7 @@ The simulation validates the system's performance guarantees across three critic
 3. **Basic User Journey (Sequential E2E Lifecycle):**
    - **Simulation:** Ramps 50 users through a realistic sequential workflow:
      1. Proactively declare a free time slot (`POST /api/v1/time-slots`).
-     2. Query the personal calendar (`GET /api/v1/availability/users/{userId}`).
+     2. Query the personal calendar (`GET /api/v1/availability/users/{username}`).
      3. Schedule a meeting consuming the slot (`POST /api/v1/meetings`).
 
 #### Running Gatling Simulations via CLI

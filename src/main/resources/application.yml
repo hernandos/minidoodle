@@ -1,6 +1,10 @@
 spring:
   application:
     name: minidoodle
+  cache:
+    type: caffeine
+    caffeine:
+      spec: maximumSize=10000,expireAfterAccess=1h
   mvc:
     problemdetails:
       enabled: true

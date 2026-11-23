@@ -17,9 +17,15 @@ public interface MeetingRepository {
 
     List<Meeting> findByOrganizerId(Long organizerId);
 
+    List<Meeting> findByOrganizerUsername(String username);
+
     List<Meeting> findByParticipantUserId(Long userId);
 
+    List<Meeting> findByParticipantUsername(String username);
+
     List<Meeting> findByOrganizerIdAndParticipantUserId(Long organizerId, Long participantId);
+
+    List<Meeting> findByOrganizerAndParticipantUsername(String organizerUsername, String participantUsername);
 
     void deleteById(Long id);
 }

@@ -81,7 +81,7 @@ public class MeetingController {
     }
 
     @Operation(summary = "List meetings",
-               description = "Retrieves meetings filtered by organizer or participant. At least one filter ('organizerId' or 'participantId') is required. When both are provided, returns meetings organized by organizerId where participantId is also a participant.")
+               description = "Retrieves meetings filtered by organizer or participant. Supports filter by username ('organizer', 'participant') or ID ('organizerId', 'participantId'). At least one filter is required.")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Meetings retrieved successfully",
                          content = @Content(schema = @Schema(implementation = MeetingResponse.class))),
@@ -91,17 +91,30 @@ public class MeetingController {
     @GetMapping
     @ResponseStatus(HttpStatus.OK)
     public List<MeetingResponse> getMeetings(
-            @Parameter(description = "Filter by organizer user ID", example = "1")
+            @Parameter(description = "Filter by organizer username", example = "alice")
+            @RequestParam(required = false) String organizer,
+            @Parameter(description = "Filter by participant username", example = "bob")
+            @RequestParam(required = false) String participant,
+            @Parameter(description = "Filter by organizer user ID (legacy)", example = "1")
             @RequestParam(required = false) Long organizerId,
-            @Parameter(description = "Filter by participant user ID", example = "2")
+            @Parameter(description = "Filter by participant user ID (legacy)", example = "2")
             @RequestParam(required = false) Long participantId) {
 
-        if (organizerId == null && participantId == null) {
-            throw new IllegalArgumentException("At least one filter parameter ('organizerId' or 'participantId') is required");
+        boolean hasUsernameFilter = organizer != null || participant != null;
+        boolean hasIdFilter = organizerId != null || participantId != null;
+
+        if (!hasUsernameFilter && !hasIdFilter) {
+            throw new IllegalArgumentException("At least one filter parameter ('organizer', 'participant', 'organizerId', or 'participantId') is required");
         }
 
         List<Meeting> meetings;
-        if (organizerId != null && participantId != null) {
+        if (organizer != null && participant != null) {
+            meetings = getMeetingQuery.getMeetingsByOrganizerAndParticipantUsername(organizer, participant);
+        } else if (organizer != null) {
+            meetings = getMeetingQuery.getMeetingsByOrganizerUsername(organizer);
+        } else if (participant != null) {
+            meetings = getMeetingQuery.getMeetingsByParticipantUsername(participant);
+        } else if (organizerId != null && participantId != null) {
             meetings = getMeetingQuery.getMeetingsByOrganizerAndParticipant(organizerId, participantId);
         } else if (organizerId != null) {
             meetings = getMeetingQuery.getMeetingsByOrganizer(organizerId);

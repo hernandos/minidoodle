@@ -38,12 +38,12 @@ class TimeSlotApplicationServiceTest {
     @Test
     @DisplayName("createTimeSlot should persist and return new free slot when valid")
     void createTimeSlot_shouldPersistAndReturn_whenValid() {
-        User user = User.builder().id(1L).username("alice").build();
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        User user = User.builder("alice").id(1L).build();
+        when(userRepository.findByUsername("alice")).thenReturn(Optional.of(user));
         when(timeSlotRepository.findByUserIdAndTimeRange(1L, start, end)).thenReturn(List.of());
         when(timeSlotRepository.save(any(TimeSlot.class))).thenAnswer(inv -> inv.getArgument(0));
 
-        TimeSlot result = timeSlotApplicationService.createTimeSlot(1L, start, end);
+        TimeSlot result = timeSlotApplicationService.createTimeSlot("alice", start, end);
 
         assertThat(result).isNotNull();
         assertThat(result.getUser()).isEqualTo(user);
@@ -56,17 +56,17 @@ class TimeSlotApplicationServiceTest {
     @Test
     @DisplayName("createTimeSlot should throw ResourceNotFoundException when user does not exist")
     void createTimeSlot_shouldThrowResourceNotFoundException_whenUserNotFound() {
-        when(userRepository.findById(99L)).thenReturn(Optional.empty());
+        when(userRepository.findByUsername("ghost")).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> timeSlotApplicationService.createTimeSlot(99L, start, end))
+        assertThatThrownBy(() -> timeSlotApplicationService.createTimeSlot("ghost", start, end))
                 .isInstanceOf(ResourceNotFoundException.class)
-                .hasMessageContaining("User not found with id: 99");
+                .hasMessageContaining("User not found with username: ghost");
     }
 
     @Test
     @DisplayName("createTimeSlot should throw IllegalArgumentException when start time is not before end time")
     void createTimeSlot_shouldThrowIllegalArgumentException_whenInvalidTimeframe() {
-        assertThatThrownBy(() -> timeSlotApplicationService.createTimeSlot(1L, end, start))
+        assertThatThrownBy(() -> timeSlotApplicationService.createTimeSlot("alice", end, start))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("strictly before end time");
     }
@@ -74,13 +74,13 @@ class TimeSlotApplicationServiceTest {
     @Test
     @DisplayName("createTimeSlot should throw IllegalStateException when overlapping slot exists for user")
     void createTimeSlot_shouldThrowIllegalStateException_whenOverlappingSlotExists() {
-        User user = User.builder().id(1L).username("alice").build();
-        TimeSlot existing = TimeSlot.builder().id(10L).user(user).startTime(start).endTime(end).build();
+        User user = User.builder("alice").id(1L).build();
+        TimeSlot existing = TimeSlot.builder(user).id(10L).startTime(start).endTime(end).build();
 
-        when(userRepository.findById(1L)).thenReturn(Optional.of(user));
+        when(userRepository.findByUsername("alice")).thenReturn(Optional.of(user));
         when(timeSlotRepository.findByUserIdAndTimeRange(1L, start, end)).thenReturn(List.of(existing));
 
-        assertThatThrownBy(() -> timeSlotApplicationService.createTimeSlot(1L, start, end))
+        assertThatThrownBy(() -> timeSlotApplicationService.createTimeSlot("alice", start, end))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("overlaps with existing slot");
 
@@ -90,10 +90,9 @@ class TimeSlotApplicationServiceTest {
     @Test
     @DisplayName("updateTimeSlot should update timeframe and save slot when valid")
     void updateTimeSlot_shouldUpdateAndSave_whenValid() {
-        User user = User.builder().id(1L).username("alice").build();
-        TimeSlot slot = TimeSlot.builder()
+        User user = User.builder("alice").id(1L).build();
+        TimeSlot slot = TimeSlot.builder(user)
                                 .id(5L)
-                                .user(user)
                                 .startTime(start)
                                 .endTime(end)
                                 .status(SlotStatus.FREE)
@@ -116,10 +115,9 @@ class TimeSlotApplicationServiceTest {
     @Test
     @DisplayName("updateTimeSlot should throw IllegalStateException when slot is already busy/booked")
     void updateTimeSlot_shouldThrowIllegalStateException_whenSlotIsBusy() {
-        User user = User.builder().id(1L).username("alice").build();
-        TimeSlot slot = TimeSlot.builder()
+        User user = User.builder("alice").id(1L).build();
+        TimeSlot slot = TimeSlot.builder(user)
                                 .id(5L)
-                                .user(user)
                                 .startTime(start)
                                 .endTime(end)
                                 .status(SlotStatus.BUSY)
@@ -139,17 +137,15 @@ class TimeSlotApplicationServiceTest {
     @Test
     @DisplayName("updateTimeSlot should throw IllegalStateException when new timeframe overlaps another slot")
     void updateTimeSlot_shouldThrowIllegalStateException_whenNewTimeframeOverlaps() {
-        User user = User.builder().id(1L).username("alice").build();
-        TimeSlot slotToUpdate = TimeSlot.builder()
+        User user = User.builder("alice").id(1L).build();
+        TimeSlot slotToUpdate = TimeSlot.builder(user)
                                         .id(5L)
-                                        .user(user)
                                         .startTime(start)
                                         .endTime(end)
                                         .status(SlotStatus.FREE)
                                         .build();
-        TimeSlot otherSlot = TimeSlot.builder()
+        TimeSlot otherSlot = TimeSlot.builder(user)
                                      .id(6L)
-                                     .user(user)
                                      .startTime(end)
                                      .endTime(end.plus(Duration.ofHours(1)))
                                      .status(SlotStatus.FREE)
@@ -171,7 +167,8 @@ class TimeSlotApplicationServiceTest {
     @Test
     @DisplayName("deleteTimeSlot should delete slot when slot is free")
     void deleteTimeSlot_shouldDelete_whenSlotIsFree() {
-        TimeSlot slot = TimeSlot.builder().id(5L).status(SlotStatus.FREE).build();
+        User user = User.builder("alice").id(1L).build();
+        TimeSlot slot = TimeSlot.builder(user).id(5L).status(SlotStatus.FREE).build();
         when(timeSlotRepository.findById(5L)).thenReturn(Optional.of(slot));
 
         timeSlotApplicationService.deleteTimeSlot(5L);
@@ -182,7 +179,8 @@ class TimeSlotApplicationServiceTest {
     @Test
     @DisplayName("deleteTimeSlot should throw IllegalStateException when slot is busy")
     void deleteTimeSlot_shouldThrowIllegalStateException_whenSlotIsBusy() {
-        TimeSlot slot = TimeSlot.builder().id(5L).status(SlotStatus.BUSY).build();
+        User user = User.builder("alice").id(1L).build();
+        TimeSlot slot = TimeSlot.builder(user).id(5L).status(SlotStatus.BUSY).build();
         when(timeSlotRepository.findById(5L)).thenReturn(Optional.of(slot));
 
         assertThatThrownBy(() -> timeSlotApplicationService.deleteTimeSlot(5L))
