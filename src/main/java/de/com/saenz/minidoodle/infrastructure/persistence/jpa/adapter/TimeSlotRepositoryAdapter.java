@@ -115,7 +115,7 @@ public class TimeSlotRepositoryAdapter implements TimeSlotRepository {
             return List.of();
         }
         return timeSlotEntityMapper.toDomainList(
-                springDataTimeSlotRepository.findByUserIdInAndStartTimeAndEndTime(userIds, startTime, endTime)
+                springDataTimeSlotRepository.findByUserIdInAndStartTimeAndEndTimeOrderByIdAsc(userIds, startTime, endTime)
         );
     }
 

@@ -44,5 +44,5 @@ public interface SpringDataTimeSlotRepository extends JpaRepository<TimeSlotEnti
 
     Optional<TimeSlotEntity> findByUserIdAndStartTimeAndEndTime(Long userId, Instant start, Instant end);
 
-    List<TimeSlotEntity> findByUserIdInAndStartTimeAndEndTime(List<Long> userIds, Instant start, Instant end);
+    List<TimeSlotEntity> findByUserIdInAndStartTimeAndEndTimeOrderByIdAsc(List<Long> userIds, Instant start, Instant end);
 }
