@@ -45,5 +45,6 @@ public class MeetingEntity {
             joinColumns = @JoinColumn(name = "meeting_id"),
             inverseJoinColumns = @JoinColumn(name = "time_slot_id")
     )
+    @OrderBy("id ASC")
     private List<TimeSlotEntity> timeSlots = new ArrayList<>();
 }

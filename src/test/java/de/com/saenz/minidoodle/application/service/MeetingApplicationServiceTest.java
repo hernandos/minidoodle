@@ -253,4 +253,44 @@ class MeetingApplicationServiceTest {
                 .isInstanceOf(ResourceNotFoundException.class)
                 .hasMessageContaining("Meeting not found with id: 99");
     }
+
+    @Test
+    @DisplayName("scheduleMeeting should save slots strictly in ascending ID order to prevent deadlocks")
+    void scheduleMeeting_shouldSaveSlotsInAscendingIdOrder_toPreventDeadlocks() {
+        User user3 = User.builder("user3").id(3L).build();
+        ScheduleMeetingCommand command = new ScheduleMeetingCommand(
+                "Deadlock Prevention Sync",
+                "Testing slot ordering",
+                "org",
+                List.of("part", "user3"),
+                start,
+                end
+        );
+
+        TimeSlot slotId300 = TimeSlot.builder(organizer).id(300L).startTime(start).endTime(end).status(SlotStatus.FREE).build();
+        TimeSlot slotId50 = TimeSlot.builder(participant).id(50L).startTime(start).endTime(end).status(SlotStatus.FREE).build();
+        TimeSlot slotId150 = TimeSlot.builder(user3).id(150L).startTime(start).endTime(end).status(SlotStatus.FREE).build();
+
+        when(userRepository.findByUsername("org")).thenReturn(Optional.of(organizer));
+        when(userRepository.findMissingUsernames(anyCollection())).thenReturn(List.of());
+        when(userRepository.findByUsernames(anyCollection())).thenReturn(List.of(organizer, participant, user3));
+        // Repository returns slots sorted by id ASC as per findByUserIdsAndStartTimeAndEndTimeOrderByIdAsc contract
+        when(timeSlotRepository.findByUserIdsAndStartTimeAndEndTime(List.of(1L, 2L, 3L), start, end))
+                .thenReturn(List.of(slotId50, slotId150, slotId300));
+        when(timeSlotRepository.saveAll(anyList())).thenAnswer(inv -> inv.getArgument(0));
+        when(meetingRepository.save(any(Meeting.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(meterRegistry.counter(anyString())).thenReturn(counter);
+
+        Meeting meeting = meetingApplicationService.scheduleMeeting(command);
+
+        assertThat(meeting).isNotNull();
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<TimeSlot>> slotCaptor = ArgumentCaptor.forClass(List.class);
+        verify(timeSlotRepository).saveAll(slotCaptor.capture());
+
+        // Slots passed to saveAll preserve the deterministic repository-level ascending order
+        assertThat(slotCaptor.getValue())
+                .extracting(TimeSlot::getId)
+                .containsExactly(50L, 150L, 300L);
+    }
 }

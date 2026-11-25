@@ -90,7 +90,8 @@ public class UserRepositoryAdapter implements UserRepository {
         if (usernames == null || usernames.isEmpty()) {
             return List.of();
         }
-        return springDataUserRepository.findByUsernameIn(usernames).stream()
+        return springDataUserRepository.findByUsernameInOrderByIdAsc(usernames)
+                                       .stream()
                                        .map(userEntityMapper::toDomain)
                                        .toList();
     }
