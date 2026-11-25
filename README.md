@@ -164,6 +164,13 @@ against race conditions.
   to book the exact same free slot simultaneously, the database will reject the second transaction, preventing
   double-booking without the performance penalty of pessimistic database locks.
 
+### 5. Bounded Queries & Filtering Guardrails
+
+To prevent unbounded full-table scans (`findAll()`) from exhausting server memory under high concurrency:
+
+* **Meetings Query (`GET /api/v1/meetings`):** Requires at least one filter parameter (`organizer` or `participant`). Omitting both returns `400 Bad Request` (`ProblemDetail`). When both parameters are supplied, they are combined using a logical `AND` to return meetings organized by the specified organizer where the specified participant is also invited.
+* **Aggregated Availability (`GET /api/v1/availability/aggregate`):** Uses a mandatory time-frame window (`startTime` and `endTime`) instead of classic offset pagination (`page`/`size`), which naturally fits calendar grid rendering while bounding the database scan.
+
 ---
 
 <a id="database-design"></a>
@@ -296,14 +303,14 @@ All endpoints are versioned under `/api/v1` and produce/consume `application/jso
 |---|---|---|---|
 | `POST` | `/api/v1/meetings` | Schedule a meeting (consumes matching slots to `BUSY`) | `201 Created`, `400 Bad Request`, `404 Not Found`, `409 Conflict` |
 | `GET` | `/api/v1/meetings/{id}` | Retrieve details of a scheduled meeting | `200 OK`, `404 Not Found` |
-| `GET` | `/api/v1/meetings` | Query meetings by `organizer` and/or `participant` username | `200 OK`, `400 Bad Request` |
+| `GET` | `/api/v1/meetings` | Query meetings by `organizer` and/or `participant` username (at least one required; logical `AND` when both provided) | `200 OK`, `400 Bad Request` |
 | `DELETE` | `/api/v1/meetings/{id}` | Cancel meeting and release consumed slots back to `FREE` | `204 No Content`, `400 Bad Request`, `404 Not Found` |
 
 ### 4. Availability & Calendars
 | Method | Endpoint | Description | Status Codes |
 |---|---|---|---|
 | `GET` | `/api/v1/availability/users/{username}` | Retrieve personal calendar view (optional timeframe filter) | `200 OK`, `400 Bad Request`, `404 Not Found` |
-| `GET` | `/api/v1/availability/aggregate` | Aggregated availability across all or selected users | `200 OK`, `400 Bad Request` |
+| `GET` | `/api/v1/availability/aggregate` | Aggregated availability across all or selected users for a mandatory timeframe (`startTime`, `endTime`) | `200 OK`, `400 Bad Request` |
 
 ### 5. Actuator & Observability
 | Method | Endpoint | Description | Status Codes |
@@ -324,12 +331,12 @@ When the application is running (locally or via Docker Compose), the interactive
 * **OpenAPI 3 YAML Specification:** [http://localhost:8080/v3/api-docs.yaml](http://localhost:8080/v3/api-docs.yaml)
 
 ### Preconfigured IntelliJ HTTP Client Scripts
-For quick API exploration directly inside IntelliJ IDEA or VS Code (via REST Client extensions), ready-to-run `.http` files are provided in the [`httpclient/`](file:///Users/hernando/repos/applications/minidoodle/httpclient) directory:
-- [`httpclient/users.http`](file:///Users/hernando/repos/applications/minidoodle/httpclient/users.http): Register Alice, Bob, and Charlie.
-- [`httpclient/time-slots.http`](file:///Users/hernando/repos/applications/minidoodle/httpclient/time-slots.http): Create, update, and delete availability slots.
-- [`httpclient/meetings.http`](file:///Users/hernando/repos/applications/minidoodle/httpclient/meetings.http): Schedule meetings, filter by participants, and cancel meetings.
-- [`httpclient/availability.http`](file:///Users/hernando/repos/applications/minidoodle/httpclient/availability.http): Query personal calendars and aggregated views.
-- [`httpclient/actuator.http`](file:///Users/hernando/repos/applications/minidoodle/httpclient/actuator.http): Inspect Prometheus metrics and connection pools.
+For quick API exploration directly inside IntelliJ IDEA or VS Code (via REST Client extensions), ready-to-run `.http` files are provided in the [`httpclient/`](httpclient/) directory:
+- [`httpclient/users.http`](httpclient/users.http): Register Alice, Bob, and Charlie.
+- [`httpclient/time-slots.http`](httpclient/time-slots.http): Create, update, and delete availability slots.
+- [`httpclient/meetings.http`](httpclient/meetings.http): Schedule meetings, filter by participants, and cancel meetings.
+- [`httpclient/availability.http`](httpclient/availability.http): Query personal calendars and aggregated views.
+- [`httpclient/actuator.http`](httpclient/actuator.http): Inspect Prometheus metrics and connection pools.
 
 ---
 
@@ -341,20 +348,20 @@ To test the complete lifecycle of proactive availability and meeting management:
 1. **Register Users:**
    Create an organizer (`alice`) and a participant (`bob`) via `POST /api/v1/users`.
 2. **Declare Proactive Availability:**
-   - Create a `FREE` slot for `alice` (e.g., `2026-11-20T10:00:00Z` to `2026-11-20T11:00:00Z`) via `POST /api/v1/time-slots`.
-   - Create a matching `FREE` slot for `bob` for the identical timeframe via `POST /api/v1/time-slots`.
+    - Create a `FREE` slot for `alice` (e.g., `2026-11-20T10:00:00Z` to `2026-11-20T11:00:00Z`) via `POST /api/v1/time-slots`.
+    - Create a matching `FREE` slot for `bob` for the identical timeframe via `POST /api/v1/time-slots`.
 3. **Query Availability:**
-   - Retrieve Alice's personal calendar via `GET /api/v1/availability/users/alice` to verify the `FREE` slot.
-   - Query aggregated availability via `GET /api/v1/availability/aggregate?startTime=2026-11-20T00:00:00Z&endTime=2026-11-20T23:59:59Z&freeOnly=true` to verify both users appear available.
+    - Retrieve Alice's personal calendar via `GET /api/v1/availability/users/alice` to verify the `FREE` slot.
+    - Query aggregated availability via `GET /api/v1/availability/aggregate?startTime=2026-11-20T00:00:00Z&endTime=2026-11-20T23:59:59Z&freeOnly=true` to verify both users appear available.
 4. **Schedule the Meeting:**
-   - Schedule the meeting via `POST /api/v1/meetings` with `organizerUsername: "alice"`, `participantUsernames: ["bob"]`, and the matching timeframe.
-   - The response returns status `201 Created` and shows 2 consumed slots.
+    - Schedule the meeting via `POST /api/v1/meetings` with `organizerUsername: "alice"`, `participantUsernames: ["bob"]`, and the matching timeframe.
+    - The response returns status `201 Created` and shows 2 consumed slots.
 5. **Verify Slots Transitioned to BUSY:**
-   - Re-query aggregated availability with `freeOnly=true`; neither Alice nor Bob will appear in this window.
-   - Query without `freeOnly=true`; both slots now show `status: "BUSY"`.
+    - Re-query aggregated availability with `freeOnly=true`; neither Alice nor Bob will appear in this window.
+    - Query without `freeOnly=true`; both slots now show `status: "BUSY"`.
 6. **Cancel the Meeting:**
-   - Call `DELETE /api/v1/meetings/{meetingId}` (returns `204 No Content`).
-   - Query availability again; the slots for Alice and Bob are automatically released back to `FREE`.
+    - Call `DELETE /api/v1/meetings/{meetingId}` (returns `204 No Content`).
+    - Query availability again; the slots for Alice and Bob are automatically released back to `FREE`.
 
 ---
 
@@ -473,6 +480,19 @@ To test the complete lifecycle of proactive availability and meeting management:
 ]
 ```
 
+### 5. Error Response Example (RFC 7807 `ProblemDetail`)
+**Response:** `409 Conflict` (`Content-Type: application/problem+json`)
+```json
+{
+  "type": "about:blank",
+  "title": "Conflict",
+  "status": 409,
+  "detail": "Time slot overlaps with an existing slot or was already booked concurrently.",
+  "instance": "/api/v1/meetings",
+  "timestamp": "2026-11-20T10:00:00.123Z"
+}
+```
+
 ---
 
 <a id="run-locally-without-docker"></a>
@@ -500,7 +520,7 @@ The application will start on port `8080`.
 ---
 
 <a id="run-with-docker-compose"></a>
-## Getting Started
+## Run With Docker Compose
 
 ### Prerequisites
 
@@ -537,21 +557,21 @@ Runs domain unit tests and Spring Data JPA integration tests against an ephemera
 ```
 
 ### 2. Performance & Load Testing (Gatling Java DSL)
-High-concurrency performance and stress testing are implemented using the **Gatling Java DSL** located in [`src/gatling/java/de/com/saenz/minidoodle/gatling/MiniDoodleSimulation.java`](file:///Users/hernando/repos/applications/minidoodle/src/gatling/java/de/com/saenz/minidoodle/gatling/MiniDoodleSimulation.java).
+High-concurrency performance and stress testing are implemented using the **Gatling Java DSL** located in [`src/gatling/java/de/com/saenz/minidoodle/gatling/MiniDoodleSimulation.java`](src/gatling/java/de/com/saenz/minidoodle/gatling/MiniDoodleSimulation.java).
 
 The simulation validates the system's performance guarantees across three critical load scenarios:
 
 1. **Race Condition (Double-Booking / Optimistic Locking):**
-   - **Simulation:** Injects 100 concurrent users (`atOnceUsers(100)`) dispatching simultaneous meeting booking requests (`POST /api/v1/meetings`) for the exact same user time slot at the exact same millisecond.
-   - **Verification:** Tests JPA `@Version` Optimistic Locking. Exactly 1 request acquires the slot and succeeds (`201 Created`), while the remaining 99 requests are safely rejected with `409 Conflict` (no double-booking, 0 unhandled `500` server crashes).
+    - **Simulation:** Injects 100 concurrent users (`atOnceUsers(100)`) dispatching simultaneous meeting booking requests (`POST /api/v1/meetings`) for the exact same user time slot at the exact same millisecond.
+    - **Verification:** Tests JPA `@Version` Optimistic Locking. Exactly 1 request acquires the slot and succeeds (`201 Created`), while the remaining 99 requests are safely rejected with `409 Conflict` (no double-booking, 0 unhandled `500` server crashes).
 2. **Read-Heavy (Aggregated View / B-Tree Index Stress):**
-   - **Simulation:** Injects 200 concurrent users continuously querying the multi-user availability endpoint (`GET /api/v1/availability/aggregate?startTime=...&endTime=...&freeOnly=true`) over an extensive time window for 30 seconds.
-   - **Verification:** Stress-tests PostgreSQL composite B-Tree indexes on `(start_time, end_time, status)` and verifies sub-millisecond retrieval without N+1 query degradation.
+    - **Simulation:** Injects 200 concurrent users continuously querying the multi-user availability endpoint (`GET /api/v1/availability/aggregate?startTime=...&endTime=...&freeOnly=true`) over an extensive time window for 30 seconds.
+    - **Verification:** Stress-tests PostgreSQL composite B-Tree indexes on `(start_time, end_time, status)` and verifies sub-millisecond retrieval without N+1 query degradation.
 3. **Basic User Journey (Sequential E2E Lifecycle):**
-   - **Simulation:** Ramps 50 users through a realistic sequential workflow:
-     1. Proactively declare a free time slot (`POST /api/v1/time-slots`).
-     2. Query the personal calendar (`GET /api/v1/availability/users/{username}`).
-     3. Schedule a meeting consuming the slot (`POST /api/v1/meetings`).
+    - **Simulation:** Ramps 50 users through a realistic sequential workflow:
+        1. Proactively declare a free time slot (`POST /api/v1/time-slots`).
+        2. Query the personal calendar (`GET /api/v1/availability/users/{username}`).
+        3. Schedule a meeting consuming the slot (`POST /api/v1/meetings`).
 
 #### Running Gatling Simulations via CLI
 Ensure the application is running (e.g. locally or via Docker Compose):
@@ -668,3 +688,4 @@ minidoodle/
 - **Event-Driven Cache Eviction:** Implement Redis caching for aggregated queries combined with Spring application events (`@TransactionalEventListener`) or Kafka for cache invalidation.
 - **Notification Subsystem:** Asynchronous email/webhook delivery upon meeting confirmation, reschedule, or cancellation.
 - **Dynamic Time Zone Conversions:** Accept user-preferred IANA time zones (e.g., `Europe/Berlin`, `America/New_York`) displaying localized intervals while storing in UTC.
+- **Dynamic Gatling Feeders for Write Throughput:** Enhance Scenario 3 in `MiniDoodleSimulation` with a dynamic Gatling Feeder generating unique non-overlapping time windows per virtual user to benchmark 100% `201 Created` concurrent write throughput alongside the existing GiST conflict validation.
